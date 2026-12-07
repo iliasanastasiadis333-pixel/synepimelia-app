@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
+import { isNativeApp, signInWithGoogleNative } from '@/lib/nativeAuth';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -64,6 +65,12 @@ export default function SignupPage() {
     setError('');
 
     try {
+      if (isNativeApp() && provider === 'google') {
+        const nativeError = await signInWithGoogleNative();
+        if (nativeError) throw new Error(nativeError);
+        return;
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {

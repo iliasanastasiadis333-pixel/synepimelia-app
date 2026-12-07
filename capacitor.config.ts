@@ -3,14 +3,12 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.synepimelia.app',
   appName: 'Synepimelia',
-  webDir: 'out',
+  // Placeholder folder required by the Capacitor CLI. The app loads the live site below.
+  webDir: 'www',
 
-  // Server configuration for development (optional)
   server: {
-    // Use 'localhost' for local testing, or Vercel URL for live
-    // For production, comment this out to use the app assets
-    // url: 'https://synepimelia.vercel.app',
-    // androidScheme: 'https'
+    url: 'https://synepimelia-app.vercel.app',
+    androidScheme: 'https',
   },
 
   // Plugins configuration
