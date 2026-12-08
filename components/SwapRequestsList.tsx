@@ -160,8 +160,8 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
       pending: 'bg-yellow-100 text-yellow-800',
       approved: 'bg-green-100 text-green-800',
       declined: 'bg-red-100 text-red-800',
-      withdrawn: 'bg-gray-100 text-gray-800',
-      cancelled: 'bg-gray-100 text-gray-800',
+      withdrawn: 'bg-stone-100 text-stone-800',
+      cancelled: 'bg-stone-100 text-stone-800',
     };
     return colors[status];
   };
@@ -178,12 +178,12 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
   };
 
   if (loading) {
-    return <div className="p-4 text-center text-gray-500">Φόρτωση αιτημάτων...</div>;
+    return <div className="p-4 text-center text-stone-500">Φόρτωση αιτημάτων...</div>;
   }
 
   if (requests.length === 0) {
     return (
-      <div className="p-4 text-center text-gray-500">
+      <div className="p-4 text-center text-stone-500">
         Δεν υπάρχουν αιτήματα ανταλλαγής
       </div>
     );
@@ -191,7 +191,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-bold text-gray-800">Αιτήματα Ανταλλαγής</h3>
+      <h3 className="text-lg font-bold text-stone-800">Αιτήματα Ανταλλαγής</h3>
 
       {/* Requests List */}
       <div className="space-y-3">
@@ -203,10 +203,10 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
             {/* Header with status */}
             <div className="flex justify-between items-start">
               <div>
-                <p className="font-semibold text-gray-800">
+                <p className="font-semibold text-stone-800">
                   {request.requester?.full_name || 'Ζήτησε'} - Ανταλλαγή ημέρας
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-stone-600">
                   {new Date(request.created_at).toLocaleDateString('el-GR')}
                 </p>
               </div>
@@ -218,14 +218,14 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
             {/* Dates */}
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
-                <span className="font-medium text-gray-700">Ημέρα που ζητά:</span>
-                <p className="text-gray-900">
+                <span className="font-medium text-stone-700">Ημέρα που ζητά:</span>
+                <p className="text-stone-900">
                   {new Date(request.requested_date).toLocaleDateString('el-GR')}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-gray-700">Προσφέρει ανταλλαγή:</span>
-                <p className="text-gray-900">
+                <span className="font-medium text-stone-700">Προσφέρει ανταλλαγή:</span>
+                <p className="text-stone-900">
                   {new Date(request.offered_swap_date).toLocaleDateString('el-GR')}
                 </p>
               </div>
@@ -234,15 +234,15 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
             {/* Reason */}
             {request.reason && (
               <div>
-                <span className="font-medium text-gray-700 text-sm">Λόγος:</span>
-                <p className="text-gray-700 text-sm">{request.reason}</p>
+                <span className="font-medium text-stone-700 text-sm">Λόγος:</span>
+                <p className="text-stone-700 text-sm">{request.reason}</p>
               </div>
             )}
 
             {/* Response info */}
             {request.responded_at && (
               <div className="border-t pt-2">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-stone-600">
                   {request.response_notes && (
                     <span>
                       <strong>Σχόλια:</strong> {request.response_notes}
@@ -266,7 +266,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
                   }
                   className="flex-1 px-3 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700 transition"
                 >
-                  ✓ Αποδοχή
+                  Αποδοχή
                 </button>
                 <button
                   onClick={() =>
@@ -279,7 +279,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
                   }
                   className="flex-1 px-3 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition"
                 >
-                  ✗ Απόρριψη
+                  Απόρριψη
                 </button>
               </div>
             )}
@@ -289,14 +289,14 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
 
       {/* Response Modal */}
       {respondModal.isOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-md w-full space-y-4 p-6">
             <h3 className="text-lg font-bold">
               {respondModal.status === 'approved' ? 'Αποδοχή Αιτήματος' : 'Απόρριψη Αιτήματος'}
             </h3>
 
             <div>
-              <label className="text-sm font-medium text-gray-700">Σχόλια (προαιρετικό):</label>
+              <label className="text-sm font-medium text-stone-700">Σχόλια (προαιρετικό):</label>
               <textarea
                 value={respondModal.notes}
                 onChange={(e) =>
@@ -305,7 +305,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
                 placeholder="Π.χ., Συμφωνώ με τη δική σας πρόταση..."
                 maxLength={500}
                 rows={4}
-                className="mt-1 w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="mt-1 w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
               />
             </div>
 
@@ -314,7 +314,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
                 onClick={() =>
                   setRespondModal({ isOpen: false, swapRequestId: null, status: 'approved', notes: '' })
                 }
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+                className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50 transition"
               >
                 Ακύρωση
               </button>
@@ -323,8 +323,8 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
                 disabled={isSubmitting}
                 className={`flex-1 px-4 py-2 text-white rounded-lg transition ${
                   respondModal.status === 'approved'
-                    ? 'bg-green-600 hover:bg-green-700 disabled:bg-gray-400'
-                    : 'bg-red-600 hover:bg-red-700 disabled:bg-gray-400'
+                    ? 'bg-green-600 hover:bg-green-700 disabled:bg-stone-400'
+                    : 'bg-red-600 hover:bg-red-700 disabled:bg-stone-400'
                 }`}
               >
                 {isSubmitting ? 'Αποστολή...' : 'Απάντηση'}

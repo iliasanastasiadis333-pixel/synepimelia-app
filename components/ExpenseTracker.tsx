@@ -16,12 +16,12 @@ interface Expense {
 }
 
 const CATEGORIES = {
-  Education: { label: 'Εκπαίδευση', icon: '📚' },
-  Healthcare: { label: 'Υγεία', icon: '🏥' },
-  Activities: { label: 'Δραστηριότητες', icon: '⚽' },
-  Clothing: { label: 'Ένδυση', icon: '👕' },
-  Food: { label: 'Τροφή', icon: '🍎' },
-  Other: { label: 'Άλλα', icon: '💰' },
+  Education: { label: 'Εκπαίδευση' },
+  Healthcare: { label: 'Υγεία' },
+  Activities: { label: 'Δραστηριότητες' },
+  Clothing: { label: 'Ένδυση' },
+  Food: { label: 'Τροφή' },
+  Other: { label: 'Άλλα' },
 };
 
 export function ExpenseTracker({ caseId }: { caseId: string }) {
@@ -235,10 +235,10 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
   return (
     <div className="space-y-6">
       {/* Balance Widget */}
-      <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg shadow-lg p-6 text-white">
+      <div className="bg-brand-800 rounded-2xl shadow-lg p-6 text-white">
         <div className="flex justify-between items-start mb-4">
           <div>
-            <p className="text-sm opacity-90 mb-1">💰 Υπόλοιπο</p>
+            <p className="text-sm opacity-90 mb-1">Υπόλοιπο</p>
             <p className="text-3xl font-bold">€{balance.balance.toFixed(2)}</p>
             <p className="text-sm opacity-75 mt-2">{balance.whoOwes} οφείλει</p>
           </div>
@@ -260,7 +260,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
       {!showForm && (
         <button
           onClick={() => setShowForm(true)}
-          className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition"
+          className="w-full px-4 py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 transition"
         >
           + Προσθήκη Εξόδου
         </button>
@@ -268,40 +268,40 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
 
       {/* Add Expense Form */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="space-y-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 bg-stone-50 rounded-lg border border-stone-200">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Περιγραφή</label>
+            <label className="block text-sm font-medium text-stone-700 mb-2">Περιγραφή</label>
             <input
               type="text"
               value={newExpense.description}
               onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
               placeholder="π.χ. Σχολικά είδη"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Ποσό (€)</label>
+            <label className="block text-sm font-medium text-stone-700 mb-2">Ποσό (€)</label>
             <input
               type="number"
               step="0.01"
               value={newExpense.amount}
               onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
               placeholder="0.00"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Κατηγορία</label>
+            <label className="block text-sm font-medium text-stone-700 mb-2">Κατηγορία</label>
             <select
               value={newExpense.category}
               onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {Object.entries(CATEGORIES).map(([key, value]) => (
                 <option key={key} value={key}>
-                  {value.icon} {value.label}
+                  {value.label}
                 </option>
               ))}
             </select>
@@ -311,7 +311,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition"
+              className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-stone-400 transition"
             >
               {isSubmitting ? 'Αποθήκευση...' : 'Αποθήκευση'}
             </button>
@@ -321,7 +321,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
                 setShowForm(false);
                 setNewExpense({ description: '', amount: '', category: 'Other' });
               }}
-              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+              className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50 transition"
             >
               Ακύρωση
             </button>
@@ -331,23 +331,23 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
 
       {/* Expenses List */}
       <div className="space-y-3">
-        <h3 className="font-bold text-gray-900">📋 Ιστορικό Εξόδων</h3>
+        <h3 className="font-bold text-stone-900">Ιστορικό εξόδων</h3>
 
         {isLoading ? (
-          <div className="text-center py-8 text-gray-500">Φόρτωση...</div>
+          <div className="text-center py-8 text-stone-500">Φόρτωση...</div>
         ) : expenses.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">Δεν υπάρχουν έξοδα ακόμα</div>
+          <div className="text-center py-8 text-stone-500">Δεν υπάρχουν έξοδα ακόμα</div>
         ) : (
           expenses.map((expense) => (
-            <div key={expense.id} className="p-4 bg-white border border-gray-200 rounded-lg hover:shadow-md transition">
+            <div key={expense.id} className="p-4 bg-white border border-stone-200 rounded-lg hover:shadow-md transition">
               <div className="flex justify-between items-start mb-2">
                 <div>
-                  <p className="font-semibold text-gray-900">{expense.description}</p>
-                  <p className="text-xs text-gray-600">
+                  <p className="font-semibold text-stone-900">{expense.description}</p>
+                  <p className="text-xs text-stone-600">
                     {new Date(expense.created_at).toLocaleDateString('el-GR')}
                   </p>
                 </div>
-                <p className="text-lg font-bold text-gray-900">€{expense.amount.toFixed(2)}</p>
+                <p className="text-lg font-bold text-stone-900">€{expense.amount.toFixed(2)}</p>
               </div>
 
               <div className="flex items-center justify-between text-sm">
@@ -356,9 +356,9 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
                   expense.status === 'rejected' ? 'bg-red-100 text-red-800' :
                   'bg-yellow-100 text-yellow-800'
                 }`}>
-                  {expense.status === 'approved' ? '✅ Εγκρίθη' :
-                   expense.status === 'rejected' ? '❌ Απορρίφθη' :
-                   '⏳ Εκκρεμεί'}
+                  {expense.status === 'approved' ? 'Εγκρίθηκε' :
+                   expense.status === 'rejected' ? 'Απορρίφθηκε' :
+                   'Εκκρεμεί'}
                 </span>
 
                 {expense.status === 'pending' && (
@@ -367,13 +367,13 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
                       onClick={() => handleApprove(expense.id)}
                       className="px-3 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200 transition"
                     >
-                      ✅ Έγκριση
+                      Έγκριση
                     </button>
                     <button
                       onClick={() => handleReject(expense.id)}
                       className="px-3 py-1 bg-red-100 text-red-700 text-xs rounded hover:bg-red-200 transition"
                     >
-                      ❌ Απόρριψη
+                      Απόρριψη
                     </button>
                   </div>
                 )}

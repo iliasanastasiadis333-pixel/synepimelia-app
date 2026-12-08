@@ -1,5 +1,6 @@
 'use client';
 
+import { BookOpen, Copy, Download, Eye, Phone, School, Stethoscope } from 'lucide-react';
 import { useState } from 'react';
 
 interface ChildInfo {
@@ -84,74 +85,79 @@ export function ChildInfoBank({ caseId }: { caseId: string }) {
 
   const getDocumentTypeLabel = (type: Document['type']) => {
     const labels = {
-      vaccination: '💉 Εμβόλια',
-      court_order: '⚖️ Δικαστική Απόφαση',
-      insurance: '🏥 Ασφάλεια',
-      school: '📚 Σχολείο',
-      other: '📄 Άλλο',
+      vaccination: 'Εμβόλια',
+      court_order: 'Δικαστική Απόφαση',
+      insurance: 'Ασφάλεια',
+      school: 'Σχολείο',
+      other: 'Άλλο',
     };
     return labels[type];
   };
 
   const getContactIcon = (type: EmergencyContact['type']) => {
     const icons = {
-      pediatrician: '🏥',
-      school: '🏫',
-      tutor: '👨‍🏫',
+      pediatrician: Stethoscope,
+      school: School,
+      tutor: BookOpen,
     };
     return icons[type];
   };
 
   return (
     <div className="space-y-6">
+      <div role="note" className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-900">
+        <strong>Δείγμα.</strong> Η ενότητα είναι σε ετοιμασία: τα στοιχεία είναι επινοημένα, δεν είναι του παιδιού
+        σας και δεν αποθηκεύεται τίποτα.
+      </div>
+
       {/* Personal Info Card */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg shadow-lg p-6 border-2 border-blue-200">
-        <h3 className="text-lg font-bold text-gray-900 mb-4">👤 Στοιχεία Παιδιού</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="p-3 bg-white rounded-lg border border-blue-100">
-            <p className="text-xs text-gray-600 font-semibold">ΑΜΚΑ</p>
+      <div className="bg-sand rounded-2xl p-6">
+        <h3 className="text-lg font-bold text-stone-900 mb-4">Στοιχεία παιδιού</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="p-3 bg-white rounded-lg border border-brand-100">
+            <p className="text-xs text-stone-600 font-semibold">ΑΜΚΑ</p>
             <div className="flex items-center justify-between mt-2">
-              <p className="text-lg font-mono font-bold text-gray-900">{childInfo.amka}</p>
+              <p className="text-lg font-mono font-bold text-stone-900">{childInfo.amka}</p>
               <button
                 onClick={() => handleCopyToClipboard(childInfo.amka, 'ΑΜΚΑ')}
-                className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs hover:bg-blue-200 transition"
+                className="px-2 py-1 bg-brand-100 text-brand-700 rounded text-xs hover:bg-brand-200 transition"
                 title="Αντιγραφή στο πρόχειρο"
               >
-                📋
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="p-3 bg-white rounded-lg border border-blue-100">
-            <p className="text-xs text-gray-600 font-semibold">ΑΦΜ</p>
+          <div className="p-3 bg-white rounded-lg border border-brand-100">
+            <p className="text-xs text-stone-600 font-semibold">ΑΦΜ</p>
             <div className="flex items-center justify-between mt-2">
-              <p className="text-lg font-mono font-bold text-gray-900">{childInfo.afm}</p>
+              <p className="text-lg font-mono font-bold text-stone-900">{childInfo.afm}</p>
               <button
                 onClick={() => handleCopyToClipboard(childInfo.afm, 'ΑΦΜ')}
-                className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs hover:bg-blue-200 transition"
+                className="px-2 py-1 bg-brand-100 text-brand-700 rounded text-xs hover:bg-brand-200 transition"
                 title="Αντιγραφή στο πρόχειρο"
               >
-                📋
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="p-3 bg-white rounded-lg border border-blue-100">
-            <p className="text-xs text-gray-600 font-semibold">Διαβατήριο/Ταυτότητα</p>
+          <div className="p-3 bg-white rounded-lg border border-brand-100">
+            <p className="text-xs text-stone-600 font-semibold">Διαβατήριο/Ταυτότητα</p>
             <div className="flex items-center justify-between mt-2">
-              <p className="text-lg font-mono font-bold text-gray-900">{childInfo.documentId}</p>
+              <p className="text-lg font-mono font-bold text-stone-900">{childInfo.documentId}</p>
               <button
                 onClick={() => handleCopyToClipboard(childInfo.documentId, 'ID')}
-                className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs hover:bg-blue-200 transition"
+                className="px-2 py-1 bg-brand-100 text-brand-700 rounded text-xs hover:bg-brand-200 transition"
                 title="Αντιγραφή στο πρόχειρο"
               >
-                📋
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="p-3 bg-white rounded-lg border border-blue-100">
-            <p className="text-xs text-gray-600 font-semibold">Ομάδα Αίματος</p>
+          <div className="p-3 bg-white rounded-lg border border-brand-100">
+            <p className="text-xs text-stone-600 font-semibold">Ομάδα Αίματος</p>
             <p className="text-lg font-bold text-red-600 mt-2">{childInfo.bloodType}</p>
           </div>
         </div>
@@ -159,17 +165,19 @@ export function ChildInfoBank({ caseId }: { caseId: string }) {
 
       {/* Emergency Contacts */}
       <div className="space-y-3">
-        <h3 className="text-lg font-bold text-gray-900">🚨 Επαφές Έκτακτης Ανάγκης & Υγείας</h3>
+        <h3 className="text-lg font-bold text-stone-900">Επαφές ανάγκης και υγείας</h3>
         <div className="space-y-2">
-          {emergencyContacts.map((contact, idx) => (
+          {emergencyContacts.map((contact, idx) => {
+            const ContactIcon = getContactIcon(contact.type);
+            return (
             <div key={idx} className="bg-white rounded-lg shadow p-4 border-l-4 border-red-400">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">{getContactIcon(contact.type)}</span>
+                    <ContactIcon className="h-6 w-6 text-brand-700" aria-hidden="true" />
                     <div>
-                      <p className="font-semibold text-gray-900">{contact.name}</p>
-                      <p className="text-xs text-gray-600">
+                      <p className="font-semibold text-stone-900">{contact.name}</p>
+                      <p className="text-xs text-stone-600">
                         {contact.type === 'pediatrician'
                           ? 'Παιδίατρος'
                           : contact.type === 'school'
@@ -178,26 +186,24 @@ export function ChildInfoBank({ caseId }: { caseId: string }) {
                       </p>
                     </div>
                   </div>
-                  {contact.notes && <p className="text-xs text-gray-600 italic">{contact.notes}</p>}
+                  {contact.notes && <p className="text-xs text-stone-600 italic">{contact.notes}</p>}
                 </div>
-                <a
-                  href={`tel:${contact.phone}`}
-                  className="px-3 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition text-sm whitespace-nowrap"
-                  title="Κλήση"
-                >
-                  ☎️ {contact.phone}
-                </a>
+                <span className="flex items-center gap-2 px-3 py-2 bg-stone-100 text-stone-700 rounded-lg text-sm whitespace-nowrap">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  {contact.phone}
+                </span>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* Documents Archive */}
       <div className="space-y-3">
         <div className="flex justify-between items-center">
-          <h3 className="text-lg font-bold text-gray-900">📄 Αρχείο Εγγράφων</h3>
-          <button className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition font-medium">
+          <h3 className="text-lg font-bold text-stone-900">Αρχείο εγγράφων</h3>
+          <button disabled title="Σε ετοιμασία" className="px-3 py-2 bg-brand-600 text-white rounded-lg text-sm font-medium opacity-50 cursor-not-allowed">
             + Προσθήκη Εγγράφου
           </button>
         </div>
@@ -205,18 +211,18 @@ export function ChildInfoBank({ caseId }: { caseId: string }) {
           {documents.map((doc) => (
             <div key={doc.id} className="bg-white rounded-lg shadow p-4 flex items-center justify-between hover:shadow-md transition">
               <div className="flex-1">
-                <p className="font-semibold text-gray-900">{doc.title}</p>
-                <div className="flex items-center gap-4 mt-2 text-xs text-gray-600">
-                  <span className="px-2 py-1 bg-gray-100 rounded">{getDocumentTypeLabel(doc.type)}</span>
+                <p className="font-semibold text-stone-900">{doc.title}</p>
+                <div className="flex items-center gap-4 mt-2 text-xs text-stone-600">
+                  <span className="px-2 py-1 bg-stone-100 rounded">{getDocumentTypeLabel(doc.type)}</span>
                   <span>Ανέβηκε: {new Date(doc.uploadedDate).toLocaleDateString('el-GR')}</span>
                 </div>
               </div>
               <div className="flex gap-2">
-                <button className="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition font-medium">
-                  👁️ Προβολή
+                <button disabled title="Σε ετοιμασία" aria-label="Προβολή" className="p-2 bg-stone-100 text-stone-500 rounded-lg cursor-not-allowed">
+                  <Eye className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <button className="px-3 py-2 bg-green-100 text-green-700 rounded-lg text-sm hover:bg-green-200 transition font-medium">
-                  ⬇️ Λήψη
+                <button disabled title="Σε ετοιμασία" aria-label="Λήψη" className="p-2 bg-stone-100 text-stone-500 rounded-lg cursor-not-allowed">
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -224,12 +230,6 @@ export function ChildInfoBank({ caseId }: { caseId: string }) {
         </div>
       </div>
 
-      {/* Info Banner */}
-      <div className="p-4 bg-amber-50 border-l-4 border-amber-400 rounded">
-        <p className="text-sm text-amber-900">
-          <strong>ℹ️ Σημείωση:</strong> Τα στοιχεία εδώ προστατεύονται με κρυπτογραφία GDPR και είναι προσβάσιμα μόνο στους εγκεκριμένους γονέες.
-        </p>
-      </div>
     </div>
   );
 }

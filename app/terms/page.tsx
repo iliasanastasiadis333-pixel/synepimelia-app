@@ -1,21 +1,20 @@
 'use client';
 
 import Link from 'next/link';
+import { Logo } from '@/components/Logo';
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-paper">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-white border-b border-gray-200">
+      <header className="sticky top-0 z-40 bg-white border-b border-stone-200">
         <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <Link href="/" className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">
-            Συνεπιμέλεια
-          </Link>
+          <Logo />
           <div className="flex gap-4">
-            <Link href="/terms" className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+            <Link href="/terms" className="text-brand-600 hover:text-brand-700 text-sm font-medium">
               Όροι Χρήσης
             </Link>
-            <Link href="/privacy" className="text-gray-600 hover:text-gray-900 text-sm font-medium">
+            <Link href="/privacy" className="text-stone-600 hover:text-stone-900 text-sm font-medium">
               Απόρρητο
             </Link>
           </div>
@@ -24,13 +23,13 @@ export default function TermsPage() {
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <h1 className="text-4xl font-bold text-gray-900 mb-2">Όροι Χρήσης</h1>
-        <p className="text-gray-600 text-sm mb-8">Ημερομηνία τελευταίας ενημέρωσης: 27 Οκτωβρίου 2026</p>
+        <h1 className="text-4xl font-bold text-stone-900 mb-2">Όροι Χρήσης</h1>
+        <p className="text-stone-600 text-sm mb-8">Ημερομηνία τελευταίας ενημέρωσης: 27 Οκτωβρίου 2026</p>
 
-        <div className="prose prose-lg max-w-none text-gray-700 space-y-8">
+        <div className="prose prose-lg max-w-none text-stone-700 space-y-8">
           {/* Legal Disclaimer */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">⚖️ Νομικό Disclaimer</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">Νομικό Disclaimer</h2>
             <div className="bg-red-50 border-l-4 border-red-600 p-6 mb-4">
               <p className="font-semibold text-red-900 mb-2">
                 ΣΗΜΑΝΤΙΚΟ: Η εφαρμογή "Συνεπιμέλεια" αποτελεί εργαλείο οργάνωσης και επικοινωνίας μόνο.
@@ -49,7 +48,7 @@ export default function TermsPage() {
 
           {/* Usage Rights */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">1. Δικαιώματα Χρήσης</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">1. Δικαιώματα Χρήσης</h2>
             <p className="mb-4">
               Σας χορηγούμε περιορισμένη, μη αποκλειστική άδεια χρήσης της εφαρμογής προς προσωπική χρήση μόνο.
               Δεν επιτρέπεται:
@@ -64,7 +63,7 @@ export default function TermsPage() {
 
           {/* User Responsibilities */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">2. Ευθύνες Χρήστη</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">2. Ευθύνες Χρήστη</h2>
             <p className="mb-4">Ο χρήστης δηλώνει και επιβεβαιώνει ότι:</p>
             <ul className="list-disc list-inside space-y-2 mb-4">
               <li>Έχει νομική εξουσία να εγγραφεί και να χρησιμοποιήσει τον λογαριασμό</li>
@@ -76,7 +75,7 @@ export default function TermsPage() {
 
           {/* Liability Limitation */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">3. Περιορισμός Ευθύνης</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">3. Περιορισμός Ευθύνης</h2>
             <p className="mb-4">
               Η εφαρμογή παρέχεται "όπως είναι" χωρίς εγγυήσεις. Δεν ευθυνόμαστε για:
             </p>
@@ -90,7 +89,7 @@ export default function TermsPage() {
 
           {/* Content Ownership */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">4. Ιδιοκτησία Περιεχομένου</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">4. Ιδιοκτησία Περιεχομένου</h2>
             <p className="mb-4">
               Διατηρείτε πλήρη ιδιοκτησία του περιεχομένου που ανεβάζετε (φωτογραφίες, έγγραφα, δεδομένα παιδιού).
               Με την εγγραφή, μας χορηγείτε άδεια:
@@ -104,7 +103,7 @@ export default function TermsPage() {
 
           {/* Prohibited Conduct */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">5. Απαγορευμένη Συμπεριφορά</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">5. Απαγορευμένη Συμπεριφορά</h2>
             <p className="mb-4">
               Δεν επιτρέπεται:
             </p>
@@ -118,7 +117,7 @@ export default function TermsPage() {
 
           {/* Data Retention */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">6. Διατήρηση Δεδομένων</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">6. Διατήρηση Δεδομένων</h2>
             <p className="mb-4">
               Τα δεδομένα διατηρούνται για τους χρόνους που αναφέρονται στον πίνακα της Πολιτικής Απορρήτου.
               Μετά τη διαγραφή λογαριασμού, τα δεδομένα που δεν απαιτούνται από νομικές ή φορολογικές υποχρεώσεις διαγράφονται.
@@ -127,7 +126,7 @@ export default function TermsPage() {
 
           {/* Termination */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">7. Τερματισμός</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">7. Τερματισμός</h2>
             <p className="mb-4">
               Μπορούμε να διακόψουμε ή να αναστείλουμε τη πρόσβασή σας:
             </p>
@@ -140,7 +139,7 @@ export default function TermsPage() {
 
           {/* Changes to Terms */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">8. Αλλαγές στους Όρους</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">8. Αλλαγές στους Όρους</h2>
             <p className="mb-4">
               Διατηρούμε το δικαίωμα να ενημερώσουμε αυτούς τους όρους. Οι σημαντικές αλλαγές θα ανακοινωθούν μέσω email
               ή μηνύματος στην εφαρμογή.
@@ -149,7 +148,7 @@ export default function TermsPage() {
 
           {/* Contact */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">9. Επικοινωνία</h2>
+            <h2 className="text-2xl font-bold text-stone-900 mb-4">9. Επικοινωνία</h2>
             <p className="mb-4">
               Για ερωτήσεις σχετικά με αυτούς τους όρους, παρακαλούμε επικοινωνήστε:
             </p>
@@ -163,11 +162,11 @@ export default function TermsPage() {
         </div>
 
         {/* Navigation */}
-        <div className="mt-12 pt-8 border-t border-gray-200 flex gap-4">
-          <Link href="/" className="text-blue-600 hover:text-blue-700 font-medium">
+        <div className="mt-12 pt-8 border-t border-stone-200 flex gap-4">
+          <Link href="/" className="text-brand-600 hover:text-brand-700 font-medium">
             ← Επιστροφή στην Αρχική
           </Link>
-          <Link href="/privacy" className="text-blue-600 hover:text-blue-700 font-medium">
+          <Link href="/privacy" className="text-brand-600 hover:text-brand-700 font-medium">
             Πολιτική Απορρήτου →
           </Link>
         </div>

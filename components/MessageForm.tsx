@@ -210,17 +210,17 @@ export function MessageForm({ caseId }: { caseId: string }) {
           onChange={(e) => setContent(e.target.value)}
           placeholder="Γράψτε το μήνυμά σας εδώ..."
           disabled={isLoading}
-          className="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50"
+          className="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-stone-50"
           rows={4}
           maxLength={5000}
         />
 
-        <div className="flex justify-between items-center text-sm text-gray-500">
+        <div className="flex justify-between items-center text-sm text-stone-500">
           <span>{content.length}/5000</span>
           <button
             type="submit"
             disabled={isLoading || !content.trim()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition"
+            className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:bg-stone-400 disabled:cursor-not-allowed transition"
           >
             {isLoading ? 'Ανάλυση...' : 'Αποστολή Μηνύματος'}
           </button>
@@ -230,14 +230,14 @@ export function MessageForm({ caseId }: { caseId: string }) {
       {/* Success message */}
       {success && (
         <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-800">
-          ✓ Το μήνυμα αποστάλθηκε με επιτυχία!
+          Το μήνυμα αποστάλθηκε με επιτυχία!
         </div>
       )}
 
       {/* Warning for force-sent messages */}
       {successWarning && (
         <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg text-orange-800">
-          ⚠️ {successWarning}
+          {successWarning}
         </div>
       )}
 
@@ -250,14 +250,14 @@ export function MessageForm({ caseId }: { caseId: string }) {
 
       {/* Tone Rejection Modal */}
       {modal.isOpen && modal.toneRejection && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-lg w-full space-y-4 p-6">
             {/* Header */}
             <div className="space-y-2">
               <h2 className="text-lg font-bold text-red-700">
-                ⚠️ Ο τόνος του μηνύματος είναι έντονος
+                Ο τόνος του μηνύματος είναι έντονος
               </h2>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-stone-700">
                 Το μήνυμά σας έχει έντονο ή επιθετικό ύφος και θα καταγραφεί αρνητικά
                 στο επίσημο ιστορικό της υπόθεσης.
               </p>
@@ -274,15 +274,15 @@ export function MessageForm({ caseId }: { caseId: string }) {
             </div>
 
             {/* Suggested Alternative */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-2">
-              <p className="text-sm font-medium text-blue-900">Προτεινόμενη αναδιατύπωση:</p>
-              <p className="text-sm text-blue-800 italic leading-relaxed">
+            <div className="bg-brand-50 border border-brand-200 rounded-lg p-3 space-y-2">
+              <p className="text-sm font-medium text-brand-900">Προτεινόμενη αναδιατύπωση:</p>
+              <p className="text-sm text-brand-800 italic leading-relaxed">
                 "{modal.toneRejection.suggested_alternative}"
               </p>
             </div>
 
             {/* Tone Score */}
-            <div className="text-xs text-gray-600">
+            <div className="text-xs text-stone-600">
               Σκορ τόνου: {(modal.toneRejection.score * 100).toFixed(0)}%
               ({modal.toneRejection.tone === 'concerning' ? 'Ανησυχητικό' : 'Αρνητικό'})
             </div>
@@ -292,21 +292,21 @@ export function MessageForm({ caseId }: { caseId: string }) {
               <button
                 type="button"
                 onClick={handleApplySuggestion}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition"
+                className="flex-1 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 transition"
               >
-                ✓ Εφαρμογή Πρότασης
+                Χρήση της πρότασης
               </button>
               <button
                 type="button"
                 onClick={handleForceSend}
                 className="flex-1 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition"
               >
-                → Αποστολή όπως είναι
+                Αποστολή όπως είναι
               </button>
             </div>
 
             {/* Disclaimer */}
-            <p className="text-xs text-gray-500 border-t pt-3">
+            <p className="text-xs text-stone-500 border-t pt-3">
               Εάν επιλέξετε "Αποστολή όπως είναι", το μήνυμα θα αποθηκευτεί με επίσημη σήμανση
               του αρνητικού τόνου και θα εμφανιστεί στο δικαστικό ιστορικό.
             </p>

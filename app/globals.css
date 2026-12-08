@@ -1,26 +1,159 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  Παλέτα. brand = βαθύ μπλε (Γονιός Α), coral = κοραλλί (Γονιός Β), mint = επιβεβαιώσεις.
+*/
+@theme {
+  --color-paper: #fbfbfe;
+  --color-sand: #eef1fb;
+  --color-ink: #101532;
+  --color-mint: #3fd9b4;
+
+  --color-brand-50: #eef3ff;
+  --color-brand-100: #dce6ff;
+  --color-brand-200: #bfd0ff;
+  --color-brand-300: #93adff;
+  --color-brand-400: #6384fa;
+  --color-brand-500: #4263ee;
+  --color-brand-600: #3049d3;
+  --color-brand-700: #2a3cab;
+  --color-brand-800: #243386;
+  --color-brand-900: #1b2660;
+  --color-brand-950: #0e1436;
+
+  --color-coral-50: #fff2ef;
+  --color-coral-100: #ffe2dc;
+  --color-coral-200: #ffc7bd;
+  --color-coral-300: #ffa192;
+  --color-coral-400: #ff7a68;
+  --color-coral-500: #f8604b;
+  --color-coral-600: #e0432f;
+  --color-coral-700: #bb3223;
+  --color-coral-800: #9a2c21;
+  --color-coral-900: #7f2a22;
+  --color-coral-950: #45110c;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-body), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  /* Το site είναι σχεδιασμένο μόνο σε ανοιχτό θέμα. */
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  /* Στο Tailwind v4 ένα σκέτο "border" παίρνει το χρώμα του κειμένου (σχεδόν μαύρο). */
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-stone-300);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-stone-500);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-coral-500);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Κίνηση και 3D ---------- */
+
+/* Πολύ αργή κίνηση στη φωτογραφία */
+@keyframes drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -12px;
+  }
+}
+
+.animate-drift {
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.animate-float {
+  animation: float 7s ease-in-out infinite;
+}
+
+/* Σκηνή με βάθος: γυρίζει ελαφρά ακολουθώντας το ποντίκι (--mx, --my από -0.5 ως 0.5) */
+.stage-3d {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--my, 0) * -10deg)) rotateY(calc(var(--mx, 0) * 16deg));
+  transition: transform 0.35s ease-out;
+}
+
+/* Σώμα κινητού με «πάχος» */
+.phone-body {
+  background: linear-gradient(145deg, #3b4266, #11152b 30%, #0a0d1e 70%, #2c3250);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.16),
+    1px 1px 0 #2a3050,
+    2px 2px 0 #252a47,
+    3px 3px 0 #20253f,
+    4px 4px 0 #1b1f37,
+    5px 5px 0 #161a2f,
+    30px 50px 70px -25px rgb(6 9 30 / 0.65);
+}
+
+/* Εμφάνιση κατά το scroll */
+.reveal-hidden {
+  opacity: 0;
+  translate: 0 28px;
+}
+
+.reveal {
+  transition:
+    opacity 0.7s ease,
+    translate 0.7s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .stage-3d {
+    transform: none;
+  }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { FileText, Printer, X } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
@@ -107,26 +108,27 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
       {/* Export Button */}
       <button
         onClick={() => setShowModal(true)}
-        className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-medium rounded-lg hover:from-emerald-700 hover:to-teal-700 transition"
-        title="Εξαγωγή Αναφοράς Δικαστηρίου"
+        className="px-4 py-2 inline-flex items-center gap-2 bg-brand-700 text-white font-medium rounded-lg hover:bg-brand-600 transition"
+        title="Δείγμα αναφοράς ιστορικού"
       >
-        📄 Αναφορά
+        <FileText className="h-4 w-4" aria-hidden="true" />
+        Αναφορά (δείγμα)
       </button>
 
       {/* Options Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-2xl max-w-lg w-full space-y-6 p-6">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">📄 Εξαγωγή Αναφοράς Δικαστηρίου</h2>
-              <p className="text-sm text-gray-600 mt-1">Επίσημη ψηφιακή καταγραφή συνεπιμέλειας</p>
+              <h2 className="text-2xl font-bold text-stone-900">Αναφορά ιστορικού</h2>
+              <p className="text-sm text-stone-600 mt-1">Σε ετοιμασία: η αναφορά δείχνει ενδεικτικά στοιχεία, όχι τα δικά σας.</p>
             </div>
 
             {/* Date Range */}
             <div className="space-y-3">
-              <label className="text-sm font-semibold text-gray-900">Εύρος Ημερομηνιών</label>
+              <label className="text-sm font-semibold text-stone-900">Εύρος Ημερομηνιών</label>
               <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
                   <input
                     type="radio"
                     name="dateRange"
@@ -136,11 +138,11 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     className="w-4 h-4"
                   />
                   <div>
-                    <p className="font-medium text-gray-900">Τελευταίος 1 μήνας</p>
-                    <p className="text-xs text-gray-600">~30 ημέρες</p>
+                    <p className="font-medium text-stone-900">Τελευταίος 1 μήνας</p>
+                    <p className="text-xs text-stone-600">~30 ημέρες</p>
                   </div>
                 </label>
-                <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
                   <input
                     type="radio"
                     name="dateRange"
@@ -150,11 +152,11 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     className="w-4 h-4"
                   />
                   <div>
-                    <p className="font-medium text-gray-900">Τελευταίες 3 μήνες</p>
-                    <p className="text-xs text-gray-600">~90 ημέρες</p>
+                    <p className="font-medium text-stone-900">Τελευταίες 3 μήνες</p>
+                    <p className="text-xs text-stone-600">~90 ημέρες</p>
                   </div>
                 </label>
-                <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
                   <input
                     type="radio"
                     name="dateRange"
@@ -164,8 +166,8 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     className="w-4 h-4"
                   />
                   <div>
-                    <p className="font-medium text-gray-900">Όλο το διάστημα</p>
-                    <p className="text-xs text-gray-600">Από την έναρξη της υπόθεσης</p>
+                    <p className="font-medium text-stone-900">Όλο το διάστημα</p>
+                    <p className="text-xs text-stone-600">Από την έναρξη της υπόθεσης</p>
                   </div>
                 </label>
               </div>
@@ -173,9 +175,9 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
 
             {/* Sections */}
             <div className="space-y-3">
-              <label className="text-sm font-semibold text-gray-900">Ενότητες Προς Συμπερίληψη</label>
+              <label className="text-sm font-semibold text-stone-900">Ενότητες Προς Συμπερίληψη</label>
               <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
                   <input
                     type="checkbox"
                     checked={options.includeMessages}
@@ -183,11 +185,11 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     className="w-4 h-4"
                   />
                   <div>
-                    <p className="font-medium text-gray-900">💬 Μηνύματα & Σημάνσεις Τόνου</p>
-                    <p className="text-xs text-gray-600">Καταγραφή όλων των επικοινωνιών</p>
+                    <p className="font-medium text-stone-900">Μηνύματα & Σημάνσεις Τόνου</p>
+                    <p className="text-xs text-stone-600">Καταγραφή όλων των επικοινωνιών</p>
                   </div>
                 </label>
-                <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
                   <input
                     type="checkbox"
                     checked={options.includeSwaps}
@@ -195,11 +197,11 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     className="w-4 h-4"
                   />
                   <div>
-                    <p className="font-medium text-gray-900">↔️ Ιστορικό Ανταλλαγών Ημερών</p>
-                    <p className="text-xs text-gray-600">Αιτήματα και εγκρίσεις</p>
+                    <p className="font-medium text-stone-900">Ιστορικό Ανταλλαγών Ημερών</p>
+                    <p className="text-xs text-stone-600">Αιτήματα και εγκρίσεις</p>
                   </div>
                 </label>
-                <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
                   <input
                     type="checkbox"
                     checked={options.includeExpenses}
@@ -207,8 +209,8 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     className="w-4 h-4"
                   />
                   <div>
-                    <p className="font-medium text-gray-900">💳 Εκκαθάριση Εξόδων</p>
-                    <p className="text-xs text-gray-600">Κοινά έξοδα και ισοζύγιο</p>
+                    <p className="font-medium text-stone-900">Εκκαθάριση Εξόδων</p>
+                    <p className="text-xs text-stone-600">Κοινά έξοδα και ισοζύγιο</p>
                   </div>
                 </label>
               </div>
@@ -218,7 +220,7 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
             <div className="flex gap-2 pt-4 border-t">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition"
+                className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 font-medium rounded-lg hover:bg-stone-50 transition"
               >
                 Ακύρωση
               </button>
@@ -229,7 +231,7 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                 }}
                 className="flex-1 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition"
               >
-                ✓ Δημιουργία Αναφοράς
+                Προβολή δείγματος
               </button>
             </div>
           </div>
@@ -238,22 +240,24 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
 
       {/* Print Preview */}
       {showPreview && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-auto">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-4xl space-y-4 p-6">
             <div className="flex justify-between items-center border-b pb-4">
-              <h2 className="text-xl font-bold text-gray-900">📄 Προεπισκόπηση Αναφοράς</h2>
+              <h2 className="text-xl font-bold text-stone-900">Προεπισκόπηση δείγματος</h2>
               <div className="flex gap-2">
                 <button
                   onClick={handlePrint}
-                  className="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition"
+                  className="px-4 py-2 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 transition"
                 >
-                  🖨️ Εκτύπωση/PDF
+                  <Printer className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                  Εκτύπωση/PDF
                 </button>
                 <button
                   onClick={() => setShowPreview(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition"
+                  className="px-4 py-2 border border-stone-300 text-stone-700 font-medium rounded-lg hover:bg-stone-50 transition"
                 >
-                  ✕ Κλείσιμο
+                  <X className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                  Κλείσιμο
                 </button>
               </div>
             </div>
@@ -261,52 +265,56 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
             {/* Printable Content */}
             <div
               ref={printRef}
-              className="space-y-6 p-8 bg-white text-gray-900 print:p-0"
+              className="space-y-6 p-8 bg-white text-stone-900 print:p-0"
               style={{ fontSize: '12pt', lineHeight: '1.6' }}
             >
+              <div style={{ border: '3px solid #b91c1c', color: '#b91c1c', padding: '12px', textAlign: 'center', fontWeight: 700 }}>
+                ΔΕΙΓΜΑ — Τα ονόματα, τα μηνύματα και τα ποσά είναι επινοημένα. Δεν αποτελεί καταγραφή καμίας υπόθεσης.
+              </div>
+
               {/* Header */}
               <div className="text-center space-y-2 border-b pb-6">
-                <h1 className="text-3xl font-bold">⚖️ ΑΝΑΦΟΡΑ ΔΙΚΑΣΤΗΡΙΟΥ</h1>
-                <p className="text-sm text-gray-600">Ψηφιακή Κατάγραφη Συνεπιμέλειας</p>
-                <p className="text-xs text-gray-500">Πλατφόρμα: Συνεπιμέλεια v1.0</p>
+                <h1 className="text-3xl font-bold">ΔΕΙΓΜΑ ΑΝΑΦΟΡΑΣ</h1>
+                <p className="text-sm text-stone-600">Ψηφιακή Κατάγραφη Συνεπιμέλειας</p>
+                <p className="text-xs text-stone-500">Πλατφόρμα: Συνεπιμέλεια v1.0</p>
               </div>
 
               {/* Case Info */}
               <div className="grid grid-cols-2 gap-6 text-sm">
                 <div>
-                  <p className="font-semibold text-gray-700">Αριθμός Υπόθεσης</p>
-                  <p className="text-gray-900 font-mono">{caseId}</p>
+                  <p className="font-semibold text-stone-700">Αριθμός Υπόθεσης</p>
+                  <p className="text-stone-900 font-mono">{caseId}</p>
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-700">Ημερομηνία Έκδοσης</p>
-                  <p className="text-gray-900">{new Date().toLocaleDateString('el-GR')}</p>
+                  <p className="font-semibold text-stone-700">Ημερομηνία Έκδοσης</p>
+                  <p className="text-stone-900">{new Date().toLocaleDateString('el-GR')}</p>
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-700">Εύρος Αναφοράς</p>
-                  <p className="text-gray-900">{getDateRangeLabel()}</p>
+                  <p className="font-semibold text-stone-700">Εύρος Αναφοράς</p>
+                  <p className="text-stone-900">{getDateRangeLabel()}</p>
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-700">Συμμετέχοντες</p>
-                  <p className="text-gray-900">Γιάννης & Μαρία</p>
+                  <p className="font-semibold text-stone-700">Συμμετέχοντες</p>
+                  <p className="text-stone-900">Γιάννης & Μαρία</p>
                 </div>
               </div>
 
               {/* Messages Section */}
               {options.includeMessages && (
                 <div className="space-y-3 border-t pt-6">
-                  <h2 className="text-lg font-bold text-gray-900">💬 Μηνύματα & Σημάνσεις Τόνου</h2>
+                  <h2 className="text-lg font-bold text-stone-900">Μηνύματα & Σημάνσεις Τόνου</h2>
                   <div className="space-y-2">
                     {mockMessages.map((msg) => (
-                      <div key={msg.id} className="p-3 border border-gray-200 rounded text-sm">
+                      <div key={msg.id} className="p-3 border border-stone-200 rounded text-sm">
                         <div className="flex justify-between items-start gap-4">
                           <div className="flex-1">
-                            <p className="font-semibold text-gray-900">{msg.sender}</p>
-                            <p className="text-gray-800 my-1">"{msg.content}"</p>
-                            <p className="text-xs text-gray-600">{new Date(msg.created_at).toLocaleDateString('el-GR')}</p>
+                            <p className="font-semibold text-stone-900">{msg.sender}</p>
+                            <p className="text-stone-800 my-1">"{msg.content}"</p>
+                            <p className="text-xs text-stone-600">{new Date(msg.created_at).toLocaleDateString('el-GR')}</p>
                           </div>
                           {msg.flagged && (
                             <div className="px-2 py-1 bg-red-100 text-red-800 rounded text-xs font-semibold">
-                              ⚠️ ΑΡΝΗΤΙΚΟΣ ΤΟΝΟΣ
+                              ΑΡΝΗΤΙΚΟΣ ΤΟΝΟΣ
                             </div>
                           )}
                         </div>
@@ -319,10 +327,10 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
               {/* Swaps Section */}
               {options.includeSwaps && (
                 <div className="space-y-3 border-t pt-6">
-                  <h2 className="text-lg font-bold text-gray-900">↔️ Ιστορικό Ανταλλαγών Ημερών</h2>
+                  <h2 className="text-lg font-bold text-stone-900">Ιστορικό Ανταλλαγών Ημερών</h2>
                   <table className="w-full text-sm border-collapse">
                     <thead>
-                      <tr className="border-b border-gray-300">
+                      <tr className="border-b border-stone-300">
                         <th className="text-left p-2 font-semibold">Αιτών</th>
                         <th className="text-left p-2 font-semibold">Ζήτησε</th>
                         <th className="text-left p-2 font-semibold">Προσφέρει</th>
@@ -331,7 +339,7 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                     </thead>
                     <tbody>
                       {mockSwaps.map((swap) => (
-                        <tr key={swap.id} className="border-b border-gray-200">
+                        <tr key={swap.id} className="border-b border-stone-200">
                           <td className="p-2">{swap.requester}</td>
                           <td className="p-2">{swap.requested_date}</td>
                           <td className="p-2">{swap.offered_date}</td>
@@ -356,28 +364,24 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
               {/* Expenses Section */}
               {options.includeExpenses && (
                 <div className="space-y-3 border-t pt-6">
-                  <h2 className="text-lg font-bold text-gray-900">💳 Εκκαθάριση Εξόδων</h2>
+                  <h2 className="text-lg font-bold text-stone-900">Εκκαθάριση Εξόδων</h2>
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded">
-                      <p className="text-xs text-gray-600">Σύνολο Εγκριμένων Εξόδων</p>
+                      <p className="text-xs text-stone-600">Σύνολο Εγκριμένων Εξόδων</p>
                       <p className="text-2xl font-bold text-emerald-700">€235.00</p>
                     </div>
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded">
-                      <p className="text-xs text-gray-600">Τρέχον Ισοζύγιο</p>
-                      <p className="text-2xl font-bold text-blue-700">Γιάννης -€75.00</p>
+                    <div className="p-3 bg-brand-50 border border-brand-200 rounded">
+                      <p className="text-xs text-stone-600">Τρέχον Ισοζύγιο</p>
+                      <p className="text-2xl font-bold text-brand-700">Γιάννης -€75.00</p>
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Footer */}
-              <div className="border-t pt-6 text-center space-y-2 text-xs text-gray-600">
-                <p className="font-semibold">🔐 ΔΗΛΩΣΗ ΑΚΕΡΑΙΟΤΗΤΑΣ ΔΕΔΟΜΕΝΩΝ</p>
-                <p>
-                  Αυτή η αναφορά αποτελεί αδιάβλητη ψηφιακή καταγραφή από τη πλατφόρμα συνεπιμέλειας.
-                </p>
-                <p>Τα δεδομένα προστατεύονται με κρυπτογραφία και ακολουθούν τα ευρωπαϊκά πρότυπα GDPR.</p>
-                <p className="text-gray-500">
+              <div className="border-t pt-6 text-center space-y-2 text-xs text-stone-600">
+                <p className="font-semibold">Δείγμα αναφοράς με ενδεικτικά στοιχεία.</p>
+                <p className="text-stone-500">
                   Δημιουργήθηκε: {new Date().toLocaleString('el-GR')}
                 </p>
               </div>

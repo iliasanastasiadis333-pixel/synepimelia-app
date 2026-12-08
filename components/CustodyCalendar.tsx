@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
@@ -134,7 +135,7 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
       await new Promise(r => setTimeout(r, 600));
       setModal({ isOpen: false, selectedDate: null, offeredSwapDate: null, reason: '' });
       setError(null);
-      alert('✅ Αίτημα ανταλλαγής στάλθηκε!');
+      alert('Το αίτημα ανταλλαγής στάλθηκε.');
       setIsSubmittingSwap(false);
       return;
     }
@@ -154,7 +155,7 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
 
       setModal({ isOpen: false, selectedDate: null, offeredSwapDate: null, reason: '' });
       setError(null);
-      alert('✅ Αίτημα ανταλλαγής στάλθηκε!');
+      alert('Το αίτημα ανταλλαγής στάλθηκε.');
     } catch (err) {
       console.error('Σφάλμα αιτήματος:', err);
       setError('Αποτυχία αποστολής αιτήματος');
@@ -193,39 +194,41 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
       <div className="flex justify-between items-center gap-2 mb-6">
         <button
           onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1))}
-          className="px-2 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+          className="px-2 sm:px-4 py-2 text-sm sm:text-base border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50"
         >
-          ←<span className="hidden sm:inline"> Προηγούμενος</span>
+          <ChevronLeft className="inline h-4 w-4" aria-label="Προηγούμενος μήνας" />
+          <span className="hidden sm:inline"> Προηγούμενος</span>
         </button>
-        <h2 className="text-base sm:text-xl font-bold text-gray-900 capitalize text-center">{monthName}</h2>
+        <h2 className="text-base sm:text-xl font-bold text-stone-900 capitalize text-center">{monthName}</h2>
         <button
           onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1))}
-          className="px-2 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+          className="px-2 sm:px-4 py-2 text-sm sm:text-base border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50"
         >
-          <span className="hidden sm:inline">Επόμενος </span>→
+          <span className="hidden sm:inline">Επόμενος </span>
+          <ChevronRight className="inline h-4 w-4" aria-label="Επόμενος μήνας" />
         </button>
       </div>
 
       {/* Legend */}
       <div className="flex gap-6 text-sm">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-blue-100 border-2 border-blue-300 rounded"></div>
-          <span>👨 Μπαμπάς</span>
+          <div className="w-6 h-6 bg-brand-100 border-2 border-brand-300 rounded"></div>
+          <span>Μπαμπάς</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-purple-100 border-2 border-purple-300 rounded"></div>
-          <span>👩 Μαμά</span>
+          <div className="w-6 h-6 bg-coral-100 border-2 border-coral-300 rounded"></div>
+          <span>Μαμά</span>
         </div>
       </div>
 
       {/* Calendar */}
       {loading ? (
-        <div className="text-center py-8 text-gray-500">Φόρτωση ημερολογίου...</div>
+        <div className="text-center py-8 text-stone-500">Φόρτωση ημερολογίου...</div>
       ) : (
         <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {/* Days of week headers */}
           {['Δευ', 'Τρί', 'Τετ', 'Πέ', 'Παρ', 'Σάβ', 'Κυρ'].map(day => (
-            <div key={day} className="text-center font-bold text-gray-700 py-2 text-sm">
+            <div key={day} className="text-center font-bold text-stone-700 py-2 text-sm">
               {day}
             </div>
           ))}
@@ -241,14 +244,14 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
             const isToday_ = isToday(date);
             const isPast_ = isPast(date);
 
-            const bgClass = isParent1 ? 'bg-blue-50 border-blue-300' : 'bg-purple-50 border-purple-300';
-            const textClass = isParent1 ? 'text-blue-900' : 'text-purple-900';
+            const bgClass = isParent1 ? 'bg-brand-50 border-brand-300' : 'bg-coral-50 border-coral-300';
+            const textClass = isParent1 ? 'text-brand-900' : 'text-coral-900';
 
             return (
               <div
                 key={date.toISOString()}
                 className={`aspect-square p-1 sm:p-2 border-2 rounded-lg cursor-pointer transition hover:shadow-md ${bgClass} ${
-                  isToday_ ? 'ring-4 ring-yellow-400' : ''
+                  isToday_ ? 'ring-4 ring-ink' : ''
                 } ${isPast_ ? 'opacity-60' : ''}`}
                 onClick={() => !isPast_ && handleSwapClick(date)}
               >
@@ -256,7 +259,7 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
                   {date.getDate()}
                 </div>
                 <div className={`text-xs font-semibold ${textClass}`}>
-                  {isParent1 ? '👨' : '👩'}
+                  {isParent1 ? 'Μπ.' : 'Μα.'}
                 </div>
                 {!isPast_ && (
                   <button
@@ -264,9 +267,11 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
                       e.stopPropagation();
                       handleSwapClick(date);
                     }}
-                    className="text-xs mt-1 px-1 py-0.5 bg-white bg-opacity-70 rounded text-blue-600 hover:bg-opacity-100 transition whitespace-nowrap"
+                    aria-label="Αίτημα ανταλλαγής"
+                    className="text-xs mt-1 px-1 py-0.5 bg-white/70 rounded text-brand-700 hover:bg-white transition whitespace-nowrap"
                   >
-                    ↔️ Ανταλλ.
+                    <ArrowLeftRight className="inline h-3 w-3" aria-hidden="true" />
+                    <span className="hidden sm:inline"> Αλλαγή</span>
                   </button>
                 )}
               </div>
@@ -277,37 +282,37 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
 
       {/* Swap Modal */}
       {modal.isOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-gray-900">↔️ Αίτημα Ανταλλαγής</h2>
+            <h2 className="text-lg font-bold text-stone-900">Αίτημα ανταλλαγής</h2>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Ημερομηνία που έχω φύλαξη</label>
+              <label className="block text-sm font-medium text-stone-700 mb-2">Ημερομηνία που έχω φύλαξη</label>
               <input
                 type="date"
                 value={modal.selectedDate || ''}
                 disabled
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50"
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-stone-50"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Ημερομηνία που θέλω να ανταλλάξω</label>
+              <label className="block text-sm font-medium text-stone-700 mb-2">Ημερομηνία που θέλω να ανταλλάξω</label>
               <input
                 type="date"
                 value={modal.offeredSwapDate || ''}
                 onChange={(e) => setModal({ ...modal, offeredSwapDate: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Λόγος (προαιρετικό)</label>
+              <label className="block text-sm font-medium text-stone-700 mb-2">Λόγος (προαιρετικό)</label>
               <textarea
                 value={modal.reason}
                 onChange={(e) => setModal({ ...modal, reason: e.target.value })}
                 placeholder="π.χ. Έχω ένα σημαντικό γεγονός"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                 rows={2}
               />
             </div>
@@ -316,13 +321,13 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
               <button
                 onClick={handleSubmitSwap}
                 disabled={isSubmittingSwap}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition"
+                className="flex-1 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:bg-stone-400 transition"
               >
                 {isSubmittingSwap ? 'Αποστολή...' : 'Αποστολή Αιτήματος'}
               </button>
               <button
                 onClick={() => setModal({ isOpen: false, selectedDate: null, offeredSwapDate: null, reason: '' })}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50"
               >
                 Ακύρωση
               </button>
