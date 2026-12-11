@@ -74,21 +74,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Verify sender is part of the case (using RLS-aware query)
-    const { data: profileData, error: profileError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('user_id', userId)
-      .single();
-
-    if (profileError || !profileData) {
-      return NextResponse.json(
-        { error: 'User profile not found' },
-        { status: 404 }
-      );
-    }
-
-    const senderId = profileData.id;
+    // 3. Ο αποστολέας είναι ο συνδεδεμένος χρήστης (τα parent1_id/parent2_id είναι τα auth user ids)
+    const senderId = userId;
 
     // Verify sender is participant in the case
     const { data: caseData, error: caseError } = await supabase

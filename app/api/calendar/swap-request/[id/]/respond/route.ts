@@ -53,21 +53,8 @@ export async function PUT(
 
     const userId = userData.user.id;
 
-    // 2. Get user's profile
-    const { data: profileData, error: profileError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('user_id', userId)
-      .single();
-
-    if (profileError || !profileData) {
-      return NextResponse.json(
-        { error: 'User profile not found' },
-        { status: 404 }
-      );
-    }
-
-    const responderId = profileData.id;
+    // 2. Ο απαντών είναι ο συνδεδεμένος χρήστης (τα parent ids είναι τα auth user ids)
+    const responderId = userId;
 
     // 3. Parse request body
     const body: RespondToSwapRequestPayload = await request.json();
