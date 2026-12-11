@@ -141,11 +141,12 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
     }
 
     try {
+      const { data: userData } = await supabase.auth.getUser();
       const { error: err } = await supabase
         .from('swap_requests')
         .insert({
           case_id: caseId,
-          requested_by_id: localStorage.getItem('demo_user_id'),
+          requested_by_id: userData.user?.id,
           original_date: modal.selectedDate,
           requested_date: modal.offeredSwapDate,
           status: 'pending',

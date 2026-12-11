@@ -29,9 +29,15 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
     typeof window !== 'undefined' && localStorage.getItem('demo_mode') === 'true'
   );
 
-  const [currentUserId] = useState(() =>
-    typeof window !== 'undefined' ? localStorage.getItem('demo_user_id') || '' : ''
-  );
+  // Το id του συνδεδεμένου χρήστη (στη δοκιμαστική λειτουργία μένει κενό).
+  const [currentUserId, setCurrentUserId] = useState('');
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    supabase.auth.getUser().then(({ data }) => {
+      setCurrentUserId(data.user?.id ?? '');
+    });
+  }, [isDemoMode]);
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isLoading, setIsLoading] = useState(true);
