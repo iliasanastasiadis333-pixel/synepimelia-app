@@ -65,8 +65,13 @@ export default function Dashboard() {
       setIsLoggedIn(!!data.session);
 
       if (data.session) {
-        // Φόρτωση της υπόθεσης του χρήστη. Αν δεν έχει καμία, πάει στην πρώτη είσοδο.
-        const { data: cases } = await supabase.from('cases').select('id').limit(1);
+        // Επιβεβαίωση χρήστη πριν από το ερώτημα, ώστε να μη γίνεται λάθος ανακατεύθυνση.
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData.user) return;
+
+        // Φόρτωση της υπόθεσης. Ανακατεύθυνση μόνο όταν η απάντηση είναι σίγουρα κενή.
+        const { data: cases, error } = await supabase.from('cases').select('id').limit(1);
+        if (error) return;
         if (!cases || cases.length === 0) {
           window.location.replace('/onboarding');
           return;

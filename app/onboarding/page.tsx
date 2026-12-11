@@ -38,8 +38,18 @@ export default function OnboardingPage() {
         router.replace('/login');
         return;
       }
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) {
+        router.replace('/login');
+        return;
+      }
       // Αν ο λογαριασμός έχει ήδη υπόθεση, πάμε κατευθείαν στη συνομιλία.
-      const { data: cases } = await supabase.from('cases').select('id').limit(1);
+      const { data: cases, error } = await supabase.from('cases').select('id').limit(1);
+      if (error) {
+        setError(error.message);
+        setReady(true);
+        return;
+      }
       if (cases && cases.length > 0) {
         router.replace('/dashboard');
         return;
