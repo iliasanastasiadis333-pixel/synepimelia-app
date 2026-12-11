@@ -37,6 +37,9 @@ export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [caseId, setCaseId] = useState('');
+  // Κείμενο του πεδίου «Κωδικός υπόθεσης» (χωριστά από την ενεργή υπόθεση,
+  // ώστε να μπορείς να γράψεις κανονικά πριν πατήσεις «Άνοιγμα»).
+  const [caseInput, setCaseInput] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -342,17 +345,15 @@ export default function Dashboard() {
               <input
                 type="text"
                 placeholder="Κωδικός υπόθεσης"
-                value={caseId}
-                onChange={(e) => setCaseId(e.target.value)}
+                value={caseInput}
+                onChange={(e) => setCaseInput(e.target.value)}
                 className="flex-1 px-4 py-2.5 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
               <button
                 onClick={() => {
-                  if (caseId.trim()) {
-                    // Case ID set, UI will update
-                  }
+                  if (caseInput.trim()) setCaseId(caseInput.trim());
                 }}
-                disabled={!caseId.trim()}
+                disabled={!caseInput.trim()}
                 className="px-6 py-2.5 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 disabled:bg-stone-400 transition"
               >
                 Άνοιγμα
