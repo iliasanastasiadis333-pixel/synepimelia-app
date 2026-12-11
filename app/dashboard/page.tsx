@@ -63,6 +63,16 @@ export default function Dashboard() {
 
       const { data } = await supabase.auth.getSession();
       setIsLoggedIn(!!data.session);
+
+      if (data.session) {
+        // Φόρτωση της υπόθεσης του χρήστη. Αν δεν έχει καμία, πάει στην πρώτη είσοδο.
+        const { data: cases } = await supabase.from('cases').select('id').limit(1);
+        if (!cases || cases.length === 0) {
+          window.location.replace('/onboarding');
+          return;
+        }
+        setCaseId(cases[0].id);
+      }
     };
     checkUser();
 
