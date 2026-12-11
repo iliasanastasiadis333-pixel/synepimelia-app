@@ -91,7 +91,8 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
 
         const { data, error } = await supabase
           .from('swap_requests')
-          .select('*, requester:requester_id(full_name, email)')
+          // Χωρίς σύνδεση με auth.users (δεν επιτρέπεται η ανάγνωσή του από τον browser)
+          .select('*')
           .eq('case_id', caseId)
           .order('created_at', { ascending: false });
 
