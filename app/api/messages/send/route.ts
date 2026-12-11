@@ -97,19 +97,27 @@ export async function POST(request: NextRequest) {
     // 4. Analyze tone with Claude API
     // ALWAYS perform server-side analysis - NEVER trust client-provided tone data
     // This prevents users from spoofing analysis results
-    let toneAnalysis: ToneAnalysisResult;
-    try {
-      toneAnalysis = await analyzeTone(content);
-    } catch (error) {
-      console.error('Tone analysis error:', error);
-      return NextResponse.json(
-        { error: 'Failed to analyze message tone' },
-        { status: 500 }
-      );
+    // ΠΡΟΣΩΡΙΝΟ: ο έλεγχος τόνου είναι απενεργοποιημένος μέχρι να μπει το ANTHROPIC_API_KEY.
+    // Για να ξανανοίξει: βάλε TONE_CHECK_ENABLED = true και κάνε deploy.
+    const TONE_CHECK_ENABLED = false;
+
+    let toneAnalysis: ToneAnalysisResult | null = null;
+    if (TONE_CHECK_ENABLED) {
+      try {
+        toneAnalysis = await analyzeTone(content);
+      } catch (error) {
+        console.error('Tone analysis error:', error);
+        return NextResponse.json(
+          { error: 'Failed to analyze message tone' },
+          { status: 500 }
+        );
+      }
     }
 
     // 5. Check if tone is acceptable or force_send is enabled
-    const isNegativeTone = toneAnalysis.tone === 'negative' || toneAnalysis.tone === 'concerning';
+    const isNegativeTone =
+      toneAnalysis !== null &&
+      (toneAnalysis.tone === 'negative' || toneAnalysis.tone === 'concerning');
 
     if (isNegativeTone && !force_send) {
       // Reject message and suggest alternative
@@ -135,7 +143,7 @@ export async function POST(request: NextRequest) {
         case_id,
         sender_id: senderId,
         content: content.trim(),
-        flag_tone: toneAnalysis.tone, // Will be 'negative' or 'concerning' if force_send=true
+        flag_tone: toneAnalysis?.tone ?? null, // Will be 'negative' or 'concerning' if force_send=true
       })
       .select()
       .single();
@@ -153,14 +161,16 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         message: storedMessage as MessageRecord,
-        tone_analysis: {
-          tone: toneAnalysis.tone,
-          score: toneAnalysis.score,
-          flags: toneAnalysis.flags,
-        },
+        tone_analysis: toneAnalysis
+          ? {
+              tone: toneAnalysis.tone,
+              score: toneAnalysis.score,
+              flags: toneAnalysis.flags,
+            }
+          : null,
         // Notify if message was sent with force_send override
         force_sent: force_send && isNegativeTone,
-        warning: force_send && isNegativeTone
+        warning: force_send && isNegativeTone && toneAnalysis
           ? `Το μήνυμα αποθηκεύτηκε με flag "${toneAnalysis.tone}" - θα εμφανιστεί στο επίσημο ιστορικό.`
           : undefined,
       },
