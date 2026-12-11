@@ -37,9 +37,6 @@ export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [caseId, setCaseId] = useState('');
-  // Κείμενο του πεδίου «Κωδικός υπόθεσης» (χωριστά από την ενεργή υπόθεση,
-  // ώστε να μπορείς να γράψεις κανονικά πριν πατήσεις «Άνοιγμα»).
-  const [caseInput, setCaseInput] = useState('');
   const [caseLoadError, setCaseLoadError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -340,36 +337,22 @@ export default function Dashboard() {
         {/* Case Selection */}
         {!caseId ? (
           <div className="bg-white rounded-lg shadow-lg p-8 text-center space-y-4">
-            <h2 className="text-2xl font-bold text-stone-900">Επιλέξτε υπόθεση</h2>
-            <p className="text-stone-600 max-w-md mx-auto">
-              Γράψτε τον κωδικό της υπόθεσης για να δείτε το ημερολόγιο, τα μηνύματα και τις ανταλλαγές.
-            </p>
-            <div className="flex gap-2 max-w-md mx-auto pt-4">
-              <input
-                type="text"
-                placeholder="Κωδικός υπόθεσης"
-                value={caseInput}
-                onChange={(e) => setCaseInput(e.target.value)}
-                className="flex-1 px-4 py-2.5 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-              <button
-                onClick={() => {
-                  if (caseInput.trim()) setCaseId(caseInput.trim());
-                }}
-                disabled={!caseInput.trim()}
-                className="px-6 py-2.5 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 disabled:bg-stone-400 transition"
-              >
-                Άνοιγμα
-              </button>
-            </div>
-            {caseLoadError && (
-              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-                Σφάλμα φόρτωσης: {caseLoadError}
-              </p>
+            <h2 className="text-2xl font-bold text-stone-900">Φόρτωση υπόθεσης</h2>
+            {caseLoadError ? (
+              <>
+                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                  Σφάλμα φόρτωσης: {caseLoadError}
+                </p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="px-6 py-2.5 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 transition"
+                >
+                  Δοκιμή ξανά
+                </button>
+              </>
+            ) : (
+              <p className="text-stone-600 max-w-md mx-auto">Ένα λεπτό...</p>
             )}
-            <p className="text-xs text-stone-500 pt-4">
-              Αν δεν έχετε κωδικό υπόθεσης, ζητήστε τον από τον διαχειριστή της.
-            </p>
           </div>
         ) : (
           <div className="space-y-6">
