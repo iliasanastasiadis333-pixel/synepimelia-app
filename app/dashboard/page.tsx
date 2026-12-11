@@ -40,6 +40,7 @@ export default function Dashboard() {
   // Κείμενο του πεδίου «Κωδικός υπόθεσης» (χωριστά από την ενεργή υπόθεση,
   // ώστε να μπορείς να γράψεις κανονικά πριν πατήσεις «Άνοιγμα»).
   const [caseInput, setCaseInput] = useState('');
+  const [caseLoadError, setCaseLoadError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -68,18 +69,20 @@ export default function Dashboard() {
       setIsLoggedIn(!!data.session);
 
       if (data.session) {
-        // Επιβεβαίωση χρήστη πριν από το ερώτημα, ώστε να μη γίνεται λάθος ανακατεύθυνση.
-        const { data: userData } = await supabase.auth.getUser();
-        if (!userData.user) return;
-
-        // Φόρτωση της υπόθεσης. Ανακατεύθυνση μόνο όταν η απάντηση είναι σίγουρα κενή.
-        const { data: cases, error } = await supabase.from('cases').select('id').limit(1);
-        if (error) return;
-        if (!cases || cases.length === 0) {
+        // Η υπόθεση φορτώνεται από τον server (με έλεγχο του token), όχι από τον browser.
+        const res = await fetch('/api/my-case', {
+          headers: { Authorization: `Bearer ${data.session.access_token}` },
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setCaseLoadError(body.error || 'Δεν φορτώθηκε η υπόθεση');
+          return;
+        }
+        if (!body.caseId) {
           window.location.replace('/onboarding');
           return;
         }
-        setCaseId(cases[0].id);
+        setCaseId(body.caseId);
       }
     };
     checkUser();
@@ -359,6 +362,11 @@ export default function Dashboard() {
                 Άνοιγμα
               </button>
             </div>
+            {caseLoadError && (
+              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                Σφάλμα φόρτωσης: {caseLoadError}
+              </p>
+            )}
             <p className="text-xs text-stone-500 pt-4">
               Αν δεν έχετε κωδικό υπόθεσης, ζητήστε τον από τον διαχειριστή της.
             </p>
