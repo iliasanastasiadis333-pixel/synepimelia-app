@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
       toneAnalysis !== null &&
       (toneAnalysis.tone === 'negative' || toneAnalysis.tone === 'concerning');
 
-    if (isNegativeTone && !force_send) {
+    if (toneAnalysis && isNegativeTone && !force_send) {
       // Reject message and suggest alternative
       return NextResponse.json(
         {
