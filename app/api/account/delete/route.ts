@@ -8,6 +8,32 @@ const adminClient = () =>
     { auth: { autoRefreshToken: false, persistSession: false } }
   );
 
+// Removes everything that is tied to this user's identity:
+// - their own messages, expenses, swap requests and payments (deleted)
+// - references in rows they approved/responded to/uploaded (cleared)
+// - their profile (name and role)
+// Then the auth account itself is scrubbed and soft-deleted.
+async function purgeUserData(supabase: ReturnType<typeof adminClient>, userId: string) {
+  const steps: Array<{ name: string; run: () => PromiseLike<{ error: unknown }> }> = [
+    { name: 'messages', run: () => supabase.from('messages').delete().eq('sender_id', userId) },
+    { name: 'expenses', run: () => supabase.from('expenses').delete().eq('paid_by_id', userId) },
+    { name: 'swap_requests', run: () => supabase.from('swap_requests').delete().eq('requested_by_id', userId) },
+    { name: 'payment_history', run: () => supabase.from('payment_history').delete().or(`from_parent_id.eq.${userId},to_parent_id.eq.${userId}`) },
+    { name: 'expenses.approved_by', run: () => supabase.from('expenses').update({ approved_by_id: null }).eq('approved_by_id', userId) },
+    { name: 'swap_requests.responded_by', run: () => supabase.from('swap_requests').update({ responded_by_id: null }).eq('responded_by_id', userId) },
+    { name: 'documents.uploaded_by', run: () => supabase.from('documents').update({ uploaded_by_id: null }).eq('uploaded_by_id', userId) },
+    { name: 'message_audit_trail.changed_by', run: () => supabase.from('message_audit_trail').update({ changed_by_id: null }).eq('changed_by_id', userId) },
+    { name: 'profiles', run: () => supabase.from('profiles').delete().eq('user_id', userId) },
+  ];
+
+  for (const step of steps) {
+    const { error } = await step.run();
+    if (error) {
+      throw new Error(`${step.name}: ${JSON.stringify(error)}`);
+    }
+  }
+}
+
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) {
@@ -23,6 +49,13 @@ export async function POST(request: NextRequest) {
   }
 
   const userId = userData.user.id;
+
+  try {
+    await purgeUserData(supabase, userId);
+  } catch (err) {
+    console.error('Account data purge failed:', err);
+    return NextResponse.json({ error: 'Failed to delete account data' }, { status: 500 });
+  }
 
   const { error: scrubError } = await supabase.auth.admin.updateUserById(userId, {
     email: `deleted-${userId}@deleted.invalid`,
