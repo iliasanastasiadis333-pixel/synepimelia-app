@@ -26,9 +26,16 @@ async function purgeUserData(supabase: ReturnType<typeof adminClient>, userId: s
     { name: 'profiles', run: () => supabase.from('profiles').delete().eq('user_id', userId) },
   ];
 
+  steps.push(
+    { name: 'message_reports', run: () => supabase.from('message_reports').delete().or(`reporter_id.eq.${userId},reported_user_id.eq.${userId}`) },
+    { name: 'user_blocks', run: () => supabase.from('user_blocks').delete().or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`) },
+  );
+
   for (const step of steps) {
     const { error } = await step.run();
-    if (error) {
+    // PGRST205 / 42P01: ο πίνακας δεν υπάρχει, άρα δεν υπάρχει κάτι να διαγραφεί.
+    const code = (error as { code?: string } | null)?.code;
+    if (error && code !== 'PGRST205' && code !== '42P01') {
       throw new Error(`${step.name}: ${JSON.stringify(error)}`);
     }
   }

@@ -19,6 +19,65 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [hasOtherParent, setHasOtherParent] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  // Αναφορά και αποκλεισμός γίνονται στον server, με το token του χρήστη.
+  const safetyRequest = useCallback(
+    async (action?: Record<string, string>) => {
+      const { data } = await supabase.auth.getSession();
+      const headers = { Authorization: `Bearer ${data.session?.access_token}` };
+      return action
+        ? fetch('/api/chat/safety', {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ case_id: caseId, ...action }),
+          })
+        : fetch(`/api/chat/safety?case_id=${encodeURIComponent(caseId)}`, { headers });
+    },
+    [caseId]
+  );
+
+  const loadSafety = useCallback(async () => {
+    if (isDemoMode) return;
+    const res = await safetyRequest();
+    if (!res.ok) return;
+    const body = await res.json();
+    setHasOtherParent(body.hasOtherParent);
+    setBlocked(body.blocked);
+  }, [isDemoMode, safetyRequest]);
+
+  useEffect(() => {
+    loadSafety();
+  }, [loadSafety]);
+
+  const runSafetyAction = async (action: Record<string, string>, done: string) => {
+    setNotice('');
+    const res = await safetyRequest(action);
+    const body = await res.json().catch(() => ({}));
+    setNotice(res.ok ? done : body.error || 'Η ενέργεια απέτυχε');
+    await loadSafety();
+  };
+
+  const toggleBlock = () => {
+    if (blocked) {
+      runSafetyAction({ action: 'unblock' }, 'Ο αποκλεισμός άρθηκε.');
+      return;
+    }
+    if (window.confirm('Να αποκλειστεί ο άλλος γονέας; Δεν θα μπορεί να σας στέλνει μηνύματα μέχρι να άρετε τον αποκλεισμό.')) {
+      runSafetyAction({ action: 'block' }, 'Ο άλλος γονέας αποκλείστηκε.');
+    }
+  };
+
+  const reportMessage = (messageId: string) => {
+    const reason = window.prompt('Γιατί αναφέρετε αυτό το μήνυμα;');
+    if (!reason?.trim()) return;
+    runSafetyAction(
+      { action: 'report', message_id: messageId, reason },
+      'Η αναφορά στάλθηκε. Θα την εξετάσουμε.'
+    );
+  };
 
   const load = useCallback(async () => {
     if (isDemoMode) {
@@ -76,11 +135,31 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
     );
   }
 
+  const safetyBar = (
+    <>
+      {hasOtherParent && (
+        <div className="flex justify-end">
+          <button type="button" onClick={toggleBlock} className="text-xs text-stone-600 underline hover:text-red-700">
+            {blocked ? 'Άρση αποκλεισμού' : 'Αποκλεισμός άλλου γονέα'}
+          </button>
+        </div>
+      )}
+      {notice && <p className="text-sm text-stone-700 bg-stone-100 rounded-lg p-2">{notice}</p>}
+    </>
+  );
+
   if (messages.length === 0) {
-    return <p className="text-sm text-stone-500 text-center py-8">Δεν υπάρχουν μηνύματα ακόμη.</p>;
+    return (
+      <div className="space-y-2">
+        {safetyBar}
+        <p className="text-sm text-stone-500 text-center py-8">Δεν υπάρχουν μηνύματα ακόμη.</p>
+      </div>
+    );
   }
 
   return (
+    <div className="space-y-2">
+    {safetyBar}
     <div className="space-y-3 max-h-[55vh] md:max-h-[480px] overflow-y-auto p-3 bg-stone-50 rounded-xl">
       {messages.map((m) => {
         const mine = m.sender_id === myId;
@@ -100,12 +179,18 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
                   minute: '2-digit',
                 })}
                 {m.flag_tone ? ' · επισημάνθηκε ο τόνος' : ''}
+                {!mine && (
+                  <button type="button" onClick={() => reportMessage(m.id)} className="ml-2 underline hover:text-red-700">
+                    Αναφορά
+                  </button>
+                )}
               </div>
             </div>
           </div>
         );
       })}
       <div ref={bottomRef} />
+    </div>
     </div>
   );
 }

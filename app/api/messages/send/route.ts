@@ -94,6 +94,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Αποκλεισμός: δεν στέλνει ούτε όποιος αποκλείστηκε ούτε όποιος αποκλείει.
+    const { data: blocks, error: blockError } = await supabase
+      .from('user_blocks')
+      .select('blocker_id')
+      .eq('case_id', case_id)
+      .or(`blocker_id.eq.${senderId},blocked_id.eq.${senderId}`);
+
+    // PGRST205 / 42P01: ο πίνακας δεν έχει δημιουργηθεί ακόμη, άρα δεν υπάρχουν αποκλεισμοί.
+    if (blockError && !['PGRST205', '42P01'].includes(blockError.code)) {
+      console.error('Block check error:', blockError);
+      return NextResponse.json({ error: 'Failed to send message' }, { status: 500 });
+    }
+
+    if (blocks && blocks.length > 0) {
+      const blockedByMe = blocks.some((b) => b.blocker_id === senderId);
+      return NextResponse.json(
+        {
+          error: blockedByMe
+            ? 'Έχετε αποκλείσει τον άλλο γονέα. Άρετε τον αποκλεισμό για να στείλετε μήνυμα.'
+            : 'Δεν μπορείτε να στείλετε μήνυμα σε αυτή τη συνομιλία.',
+        },
+        { status: 403 }
+      );
+    }
+
     // 4. Analyze tone with Claude API
     // ALWAYS perform server-side analysis - NEVER trust client-provided tone data
     // This prevents users from spoofing analysis results
