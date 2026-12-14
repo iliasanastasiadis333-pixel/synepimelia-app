@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, Check, MessageSquare, Receipt, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, Check, MessageSquare, Receipt } from 'lucide-react';
 
 // Κινητό με ενδεικτικές οθόνες της εφαρμογής (264 x 540). Τα στοιχεία είναι παραδείγματα.
 export function Phone({
@@ -93,16 +93,10 @@ function MessagesScreen() {
           Εντάξει, θα τον πάω εγώ.
         </p>
         <p className="w-[82%] rounded-2xl rounded-bl-md bg-sand px-3 py-2">Ευχαριστώ.</p>
-        <div className="rounded-2xl border-2 border-coral-300 bg-coral-50 p-3">
-          <p className="flex items-center gap-1.5 font-bold text-coral-800">
-            <Sparkles className="h-3.5 w-3.5" /> Έλεγχος τόνου
-          </p>
-          <p className="mt-1.5 text-stone-500 line-through">Πάλι ξέχασες τα αθλητικά του!</p>
-          <p className="mt-1.5 rounded-xl bg-white px-2.5 py-2">
-            Έμειναν τα αθλητικά του. Μπορείς να τα φέρεις την Τρίτη;
-          </p>
-          <p className="mt-2 rounded-lg bg-coral-500 py-1.5 text-center font-bold text-white">Χρήση της πρότασης</p>
-        </div>
+        <p className="ml-auto w-[82%] rounded-2xl rounded-br-md bg-brand-600 px-3 py-2 text-white">
+          Έμειναν τα αθλητικά του. Μπορείς να τα φέρεις την Τρίτη;
+        </p>
+        <p className="w-[82%] rounded-2xl rounded-bl-md bg-sand px-3 py-2">Ναι, θα τα φέρω.</p>
       </div>
     </>
   );

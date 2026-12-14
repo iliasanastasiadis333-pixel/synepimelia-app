@@ -3,18 +3,18 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
+const DEMO_ME = '00000000-0000-0000-0000-000000000001';
+
 interface SwapRequest {
   id: string;
   case_id: string;
-  requester_id: string;
+  requested_by_id: string;
+  original_date: string;
   requested_date: string;
-  offered_swap_date: string;
-  reason: string | null;
   status: 'pending' | 'approved' | 'declined' | 'withdrawn' | 'cancelled';
   response_notes: string | null;
   responded_at: string | null;
   created_at: string;
-  requester?: { full_name: string; email: string };
 }
 
 interface RespondModalState {
@@ -30,6 +30,8 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
     typeof window !== 'undefined' && localStorage.getItem('demo_mode') === 'true'
   );
   const [requests, setRequests] = useState<SwapRequest[]>([]);
+  const [me, setMe] = useState('');
+  const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [respondModal, setRespondModal] = useState<RespondModalState>({
     isOpen: false,
@@ -56,48 +58,51 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
       try {
         if (isDemoMode) {
           // Demo mode: use mock data
-          const mockRequests: SwapRequest[] = [
+          const day = (offset: number) => new Date(Date.now() + 86400000 * offset).toISOString().split('T')[0];
+          setMe(DEMO_ME);
+          setNames({ 'demo-dad': 'Γιάννης (Πατέρας)', [DEMO_ME]: 'Εσείς' });
+          setRequests([
             {
               id: 'swap-1-demo',
               case_id: caseId,
-              requester_id: 'parent-1-demo',
-              requested_date: new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0],
-              offered_swap_date: new Date(Date.now() + 86400000 * 5).toISOString().split('T')[0],
-              reason: 'Έχω σημαντικό γεγονός αυτή την ημέρα',
+              requested_by_id: 'demo-dad',
+              original_date: day(3),
+              requested_date: day(5),
               status: 'pending',
               response_notes: null,
               responded_at: null,
               created_at: new Date(Date.now() - 86400000).toISOString(),
-              requester: { full_name: 'Γιάννης (Πατέρας)', email: 'father@demo.com' },
             },
             {
               id: 'swap-2-demo',
               case_id: caseId,
-              requester_id: 'parent-2-demo',
-              requested_date: new Date(Date.now() + 86400000 * 10).toISOString().split('T')[0],
-              offered_swap_date: new Date(Date.now() + 86400000 * 12).toISOString().split('T')[0],
-              reason: null,
+              requested_by_id: DEMO_ME,
+              original_date: day(10),
+              requested_date: day(12),
               status: 'approved',
               response_notes: 'Συμφωνώ!',
               responded_at: new Date(Date.now() - 43200000).toISOString(),
               created_at: new Date(Date.now() - 172800000).toISOString(),
-              requester: { full_name: 'Μαρία (Μητέρα)', email: 'mother@demo.com' },
             },
-          ];
-          setRequests(mockRequests);
-          setLoading(false);
+          ]);
           return;
         }
 
-        const { data, error } = await supabase
-          .from('swap_requests')
-          // Χωρίς σύνδεση με auth.users (δεν επιτρέπεται η ανάγνωσή του από τον browser)
-          .select('*')
-          .eq('case_id', caseId)
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-        setRequests(data || []);
+        const response = await fetch(`/api/calendar/swap-request?caseId=${caseId}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        setMe(data.me);
+        setNames(
+          Object.fromEntries(
+            data.parents.map((p: { id: string; name: string | null }) => [
+              p.id,
+              p.id === data.me ? 'Εσείς' : p.name ?? 'Ο άλλος γονέας',
+            ])
+          )
+        );
+        setRequests(data.requests);
       } catch (err) {
         console.error('Failed to load swap requests:', err);
       } finally {
@@ -205,7 +210,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
             <div className="flex justify-between items-start">
               <div>
                 <p className="font-semibold text-stone-800">
-                  {request.requester?.full_name || 'Ζήτησε'} - Ανταλλαγή ημέρας
+                  {names[request.requested_by_id] ?? 'Ο άλλος γονέας'} - Ανταλλαγή ημέρας
                 </p>
                 <p className="text-sm text-stone-600">
                   {new Date(request.created_at).toLocaleDateString('el-GR')}
@@ -219,26 +224,14 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
             {/* Dates */}
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
-                <span className="font-medium text-stone-700">Ημέρα που ζητά:</span>
-                <p className="text-stone-900">
-                  {new Date(request.requested_date).toLocaleDateString('el-GR')}
-                </p>
+                <span className="font-medium text-stone-700">Δίνει:</span>
+                <p className="text-stone-900">{new Date(request.original_date).toLocaleDateString('el-GR')}</p>
               </div>
               <div>
-                <span className="font-medium text-stone-700">Προσφέρει ανταλλαγή:</span>
-                <p className="text-stone-900">
-                  {new Date(request.offered_swap_date).toLocaleDateString('el-GR')}
-                </p>
+                <span className="font-medium text-stone-700">Ζητά:</span>
+                <p className="text-stone-900">{new Date(request.requested_date).toLocaleDateString('el-GR')}</p>
               </div>
             </div>
-
-            {/* Reason */}
-            {request.reason && (
-              <div>
-                <span className="font-medium text-stone-700 text-sm">Λόγος:</span>
-                <p className="text-stone-700 text-sm">{request.reason}</p>
-              </div>
-            )}
 
             {/* Response info */}
             {request.responded_at && (
@@ -254,7 +247,7 @@ export function SwapRequestsList({ caseId }: { caseId: string }) {
             )}
 
             {/* Action buttons - only for pending requests */}
-            {request.status === 'pending' && (
+            {request.status === 'pending' && request.requested_by_id !== me && (
               <div className="flex gap-2 pt-2 border-t">
                 <button
                   onClick={() =>

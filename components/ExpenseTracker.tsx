@@ -29,8 +29,10 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
     typeof window !== 'undefined' && localStorage.getItem('demo_mode') === 'true'
   );
 
-  // Το id του συνδεδεμένου χρήστη (στη δοκιμαστική λειτουργία μένει κενό).
-  const [currentUserId, setCurrentUserId] = useState('');
+  // Το id του συνδεδεμένου χρήστη (στη δοκιμαστική λειτουργία: η «Μαμά» του demo).
+  const [currentUserId, setCurrentUserId] = useState(() =>
+    isDemoMode ? '00000000-0000-0000-0000-000000000001' : ''
+  );
 
   useEffect(() => {
     if (isDemoMode) return;
@@ -106,27 +108,24 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
     }
   };
 
-  // Υπολογισμός υπολοίπου
+  // Υπολογισμός υπολοίπου: τα εγκεκριμένα έξοδα μοιράζονται στη μέση.
   const calculateBalance = () => {
-    let totalPaidByMom = 0;
-    let totalPaidByDad = 0;
+    let mine = 0;
+    let other = 0;
 
     expenses.forEach((exp) => {
-      if (exp.status === 'approved') {
-        if (exp.paid_by_id === '00000000-0000-0000-0000-000000000001') {
-          totalPaidByMom += exp.amount;
-        } else {
-          totalPaidByDad += exp.amount;
-        }
-      }
+      if (exp.status !== 'approved') return;
+      if (exp.paid_by_id === currentUserId) mine += Number(exp.amount);
+      else other += Number(exp.amount);
     });
 
-    const balance = totalPaidByMom - totalPaidByDad;
+    const difference = (mine - other) / 2;
     return {
-      totalPaidByMom,
-      totalPaidByDad,
-      balance: Math.abs(balance),
-      whoOwes: balance > 0 ? 'Μπαμπάς' : 'Μαμά',
+      mine,
+      other,
+      amount: Math.abs(difference),
+      label:
+        difference > 0 ? 'Σας οφείλει ο άλλος γονέας' : difference < 0 ? 'Οφείλετε στον άλλο γονέα' : 'Δεν υπάρχει οφειλή',
     };
   };
 
@@ -245,12 +244,13 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
         <div className="flex justify-between items-start mb-4">
           <div>
             <p className="text-sm opacity-90 mb-1">Υπόλοιπο</p>
-            <p className="text-3xl font-bold">€{balance.balance.toFixed(2)}</p>
-            <p className="text-sm opacity-75 mt-2">{balance.whoOwes} οφείλει</p>
+            <p className="text-3xl font-bold">€{balance.amount.toFixed(2)}</p>
+            <p className="text-sm opacity-75 mt-2">{balance.label}</p>
+            <p className="text-xs opacity-60">Με τα έξοδα μοιρασμένα στη μέση</p>
           </div>
           <div className="text-right">
-            <p className="text-xs opacity-75">Έξοδα Μαμάς: €{balance.totalPaidByMom.toFixed(2)}</p>
-            <p className="text-xs opacity-75">Έξοδα Μπαμπά: €{balance.totalPaidByDad.toFixed(2)}</p>
+            <p className="text-xs opacity-75">Πληρώσατε: €{balance.mine.toFixed(2)}</p>
+            <p className="text-xs opacity-75">Ο άλλος γονέας: €{balance.other.toFixed(2)}</p>
           </div>
         </div>
       </div>
@@ -367,7 +367,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
                    'Εκκρεμεί'}
                 </span>
 
-                {expense.status === 'pending' && (
+                {expense.status === 'pending' && expense.paid_by_id !== currentUserId && (
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleApprove(expense.id)}

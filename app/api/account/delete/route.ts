@@ -23,6 +23,7 @@ async function purgeUserData(supabase: ReturnType<typeof adminClient>, userId: s
     { name: 'swap_requests.responded_by', run: () => supabase.from('swap_requests').update({ responded_by_id: null }).eq('responded_by_id', userId) },
     { name: 'documents.uploaded_by', run: () => supabase.from('documents').update({ uploaded_by_id: null }).eq('uploaded_by_id', userId) },
     { name: 'message_audit_trail.changed_by', run: () => supabase.from('message_audit_trail').update({ changed_by_id: null }).eq('changed_by_id', userId) },
+    { name: 'custody_schedule', run: () => supabase.from('custody_schedule').delete().eq('parent_id', userId) },
     { name: 'profiles', run: () => supabase.from('profiles').delete().eq('user_id', userId) },
   ];
 
