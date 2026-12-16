@@ -15,7 +15,7 @@ const CONTENTS = [
 
 export default function TermsPage() {
   return (
-    <LegalLayout current="/terms" title="Όροι Χρήσης" updated="27 Οκτωβρίου 2026" contents={CONTENTS}>
+    <LegalLayout current="/terms" title="Όροι Χρήσης" updated="17 Δεκεμβρίου 2026" contents={CONTENTS}>
           {/* Legal Disclaimer */}
           <section>
             <h2 id="s1">Νομικό Disclaimer</h2>
@@ -113,7 +113,8 @@ export default function TermsPage() {
             <h2 id="s7">6. Διατήρηση Δεδομένων</h2>
             <p>
               Τα δεδομένα διατηρούνται για τους χρόνους που αναφέρονται στον πίνακα της Πολιτικής Απορρήτου.
-              Μετά τη διαγραφή λογαριασμού, τα δεδομένα που δεν απαιτούνται από νομικές ή φορολογικές υποχρεώσεις διαγράφονται.
+              Με τη διαγραφή του λογαριασμού σας διαγράφονται τα μηνύματα, οι φωτογραφίες, τα φωνητικά και τα έξοδά σας. Το πρόγραμμα φύλαξης
+              και οι εγκεκριμένες ανταλλαγές παραμένουν για τον άλλο γονέα.
             </p>
           </section>
 

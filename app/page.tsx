@@ -31,7 +31,7 @@ const features = [
     kicker: 'Μηνύματα',
     title: 'Όλες οι συνεννοήσεις σε ένα μέρος',
     text: 'Γράφετε για το παιδί σε ένα κοινό νήμα, με ιστορικό που δεν χάνεται.',
-    points: ['Ημερομηνία και ώρα σε κάθε μήνυμα', 'Αναφορά ακατάλληλου μηνύματος', 'Αποκλεισμός, αν χρειαστεί'],
+    points: ['Ημερομηνία και ώρα σε κάθε μήνυμα', 'Φωτογραφίες και φωνητικά μηνύματα', 'Αναφορά ακατάλληλου μηνύματος', 'Αποκλεισμός, αν χρειαστεί'],
     screen: 'messages' as const,
   },
 ];
@@ -63,9 +63,11 @@ export default function LandingPage() {
       <SiteHeader />
 
       <section className="relative overflow-hidden bg-brand-950 text-white">
-        <PhotoBackdrop src={PHOTOS.trust} position="object-[60%_center]" eager drift />
-        {/* Στο κινητό το πέπλο ανοίγει προς τα κάτω ώστε να φαίνεται η φωτογραφία. */}
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-950/90 via-brand-950/65 to-brand-950/15 lg:bg-gradient-to-r lg:from-brand-950 lg:via-brand-950/80 lg:to-brand-900/30" />
+        {/* Στο κινητό η φωτογραφία πιάνει μόνο το πάνω μέρος, πίσω από τον τίτλο, και σβήνει πριν από το κινητό. */}
+        <div className="absolute inset-x-0 top-0 h-[40rem] lg:h-full">
+          <PhotoBackdrop src={PHOTOS.trust} position="object-[45%_center] lg:object-[60%_center]" eager drift />
+          <div className="absolute inset-0 bg-gradient-to-b from-brand-950/65 via-brand-950/70 to-brand-950 lg:bg-gradient-to-r lg:from-brand-950 lg:via-brand-950/80 lg:to-brand-900/30" />
+        </div>
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pt-28 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-32 lg:pb-24">
           <div>
@@ -107,7 +109,7 @@ export default function LandingPage() {
                   ))}
                 </ul>
               </div>
-              <div className="flex h-[26rem] justify-center overflow-hidden rounded-2xl bg-sand pt-8 lg:h-[30rem]">
+              <div className="flex justify-center rounded-2xl bg-sand py-8">
                 <Phone screen={f.screen} className="h-fit" />
               </div>
             </Reveal>

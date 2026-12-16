@@ -1,9 +1,32 @@
+'use client';
+
 import Link from 'next/link';
+import { useSyncExternalStore } from 'react';
+import { isNativeApp } from '@/lib/nativeAuth';
+
+const subscribe = () => () => {};
+
+// Μέσα στην εφαρμογή «αρχική» είναι η αρχική του app, όχι η σελίδα προώθησης του site.
+function useHomeHref() {
+  return useSyncExternalStore(
+    subscribe,
+    () => (isNativeApp() ? '/dashboard' : '/'),
+    () => '/'
+  );
+}
+
+export function HomeLink({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <Link href={useHomeHref()} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 // Λογότυπο: εικονίδιο της εφαρμογής (public/logo-icon.png) και το όνομα δίπλα.
-export function Logo({ light = false, href = '/' }: { light?: boolean; href?: string }) {
+export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2 sm:gap-2.5">
+    <HomeLink className="inline-flex items-center gap-2 sm:gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo-icon.png"
@@ -16,6 +39,6 @@ export function Logo({ light = false, href = '/' }: { light?: boolean; href?: st
       <span className={`font-display text-base font-semibold sm:text-xl ${light ? 'text-paper' : 'text-ink'}`}>
         Συνεπιμέλεια
       </span>
-    </Link>
+    </HomeLink>
   );
 }

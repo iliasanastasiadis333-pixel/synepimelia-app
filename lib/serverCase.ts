@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import type { CustodyDays } from '@/lib/custodyDays';
 
 // Κοινός έλεγχος για τα API: ποιος είναι ο χρήστης και αν ανήκει στην υπόθεση.
 export const admin = createClient(
@@ -12,6 +13,7 @@ export interface CaseParent {
   id: string;
   role: 'mother' | 'father' | null;
   name: string | null;
+  active: boolean; // χωρίς προφίλ: ο λογαριασμός έχει διαγραφεί
 }
 
 export async function getUserId(request: NextRequest): Promise<string | null> {
@@ -31,6 +33,26 @@ export async function getCaseParents(caseId: string, userId: string): Promise<Ca
 
   return ids.map((id) => {
     const profile = profiles?.find((p) => p.user_id === id);
-    return { id, role: profile?.role ?? null, name: profile?.full_name ?? null };
+    return { id, role: profile?.role ?? null, name: profile?.full_name ?? null, active: !!profile };
   });
+}
+
+// Εβδομαδιαίο πρόγραμμα και εγκεκριμένες ανταλλαγές, όπως τα υπολογίζει το ημερολόγιο.
+export async function getCustodyDays(caseId: string, parents: CaseParent[]): Promise<CustodyDays> {
+  const [schedule, swaps] = await Promise.all([
+    admin.from('custody_schedule').select('day_of_week, parent_id').eq('case_id', caseId),
+    admin
+      .from('swap_requests')
+      .select('requested_by_id, original_date, requested_date')
+      .eq('case_id', caseId)
+      .eq('status', 'approved')
+      .order('responded_at', { ascending: true }),
+  ]);
+  if (schedule.error || swaps.error) throw schedule.error ?? swaps.error;
+
+  return {
+    parents,
+    schedule: Object.fromEntries((schedule.data ?? []).map((row) => [row.day_of_week, row.parent_id])),
+    swaps: swaps.data ?? [],
+  };
 }

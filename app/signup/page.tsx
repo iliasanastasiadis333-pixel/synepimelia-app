@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AuthShell } from '@/components/AuthShell';
+import { LegalNote } from '@/components/LegalNote';
 import { OAuthButtons } from '@/components/OAuthButtons';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
@@ -20,7 +21,7 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [isOAuthLoading, setIsOAuthLoading] = useState<'google' | 'apple' | null>(null);
+  const [isOAuthLoading, setIsOAuthLoading] = useState(false);
 
   const handleEmailSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,20 +67,20 @@ export default function SignupPage() {
     }
   };
 
-  const handleOAuth = async (provider: 'google' | 'apple') => {
-    setIsOAuthLoading(provider);
+  const handleGoogle = async () => {
+    setIsOAuthLoading(true);
     setError('');
     localStorage.removeItem('demo_mode');
 
     try {
-      if (isNativeApp() && provider === 'google') {
+      if (isNativeApp()) {
         const nativeError = await signInWithGoogleNative();
         if (nativeError) throw new Error(nativeError);
         return;
       }
 
       const { error } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: 'google',
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -88,7 +89,7 @@ export default function SignupPage() {
       if (error) throw error;
     } catch (err) {
       setError(greekError(err, 'Η εγγραφή απέτυχε. Δοκιμάστε ξανά.'));
-      setIsOAuthLoading(null);
+      setIsOAuthLoading(false);
     }
   };
 
@@ -102,7 +103,7 @@ export default function SignupPage() {
           placeholder="name@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          disabled={isLoading || isOAuthLoading !== null}
+          disabled={isLoading || isOAuthLoading}
           required
         />
         <TextField
@@ -112,7 +113,7 @@ export default function SignupPage() {
           hint="Τουλάχιστον 6 χαρακτήρες"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          disabled={isLoading || isOAuthLoading !== null}
+          disabled={isLoading || isOAuthLoading}
           required
         />
         <TextField
@@ -121,17 +122,19 @@ export default function SignupPage() {
           autoComplete="new-password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          disabled={isLoading || isOAuthLoading !== null}
+          disabled={isLoading || isOAuthLoading}
           required
         />
         {error && <Notice tone="error">{error}</Notice>}
         {success && <Notice tone="success">{success}</Notice>}
-        <Button type="submit" block disabled={isLoading || isOAuthLoading !== null || !email || !password || !confirmPassword}>
+        <Button type="submit" block disabled={isLoading || isOAuthLoading || !email || !password || !confirmPassword}>
           {isLoading ? 'Δημιουργία...' : 'Εγγραφή'}
         </Button>
       </form>
 
-      <OAuthButtons busy={isOAuthLoading} busyLabel="Εγγραφή..." disabled={isLoading || isOAuthLoading !== null} onSelect={handleOAuth} />
+      <OAuthButtons busy={isOAuthLoading} busyLabel="Εγγραφή..." disabled={isLoading || isOAuthLoading} onSelect={handleGoogle} />
+
+      <LegalNote />
 
       <p className="text-center text-sm text-muted">
         Έχετε ήδη λογαριασμό;{' '}

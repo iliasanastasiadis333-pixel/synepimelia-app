@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { notify } from '@/lib/notify';
+import { blockedReason } from '@/lib/serverChat';
 import { analyzeTone, type ToneAnalysisResult } from '@/lib/tone-analyzer';
 
 const supabase = createClient(
@@ -19,7 +21,7 @@ interface MessageRecord {
   case_id: string;
   sender_id: string;
   content: string;
-  flag_tone: string | null;
+  flag_tone: boolean | null;
   read_at: string | null;
   created_at: string;
 }
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
     // Verify sender is participant in the case
     const { data: caseData, error: caseError } = await supabase
       .from('cases')
-      .select('id')
+      .select('id, parent1_id, parent2_id')
       .eq('id', case_id)
       .or(
         `parent1_id.eq.${senderId},parent2_id.eq.${senderId},lawyer_id.eq.${senderId},mediator_id.eq.${senderId}`
@@ -94,30 +96,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Αποκλεισμός: δεν στέλνει ούτε όποιος αποκλείστηκε ούτε όποιος αποκλείει.
-    const { data: blocks, error: blockError } = await supabase
-      .from('user_blocks')
-      .select('blocker_id')
-      .eq('case_id', case_id)
-      .or(`blocker_id.eq.${senderId},blocked_id.eq.${senderId}`);
-
-    // PGRST205 / 42P01: ο πίνακας δεν έχει δημιουργηθεί ακόμη, άρα δεν υπάρχουν αποκλεισμοί.
-    if (blockError && !['PGRST205', '42P01'].includes(blockError.code)) {
-      console.error('Block check error:', blockError);
-      return NextResponse.json({ error: 'Failed to send message' }, { status: 500 });
-    }
-
-    if (blocks && blocks.length > 0) {
-      const blockedByMe = blocks.some((b) => b.blocker_id === senderId);
-      return NextResponse.json(
-        {
-          error: blockedByMe
-            ? 'Έχετε αποκλείσει τον άλλο γονέα. Άρετε τον αποκλεισμό για να στείλετε μήνυμα.'
-            : 'Δεν μπορείτε να στείλετε μήνυμα σε αυτή τη συνομιλία.',
-        },
-        { status: 403 }
-      );
-    }
+    const blocked = await blockedReason(case_id, senderId);
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
 
     // 4. Analyze tone with Claude API
     // ALWAYS perform server-side analysis - NEVER trust client-provided tone data
@@ -160,7 +140,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 6. Store message in database
-    // Note: If force_send=true and tone is negative/concerning, flag_tone will be "negative" or "concerning"
+    // Note: flag_tone is a boolean column: true when the message was force-sent despite a negative tone
     // This creates an official record of the tone for court proceedings
     const { data: storedMessage, error: insertError } = await supabase
       .from('messages')
@@ -168,7 +148,7 @@ export async function POST(request: NextRequest) {
         case_id,
         sender_id: senderId,
         content: content.trim(),
-        flag_tone: toneAnalysis?.tone ?? null, // Will be 'negative' or 'concerning' if force_send=true
+        flag_tone: toneAnalysis ? isNegativeTone : null,
       })
       .select()
       .single();
@@ -180,6 +160,11 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    notify(
+      caseData.parent1_id === senderId ? caseData.parent2_id : caseData.parent1_id,
+      'Έχετε νέο μήνυμα από τον άλλο γονέα.'
+    );
 
     // 7. Return success response
     return NextResponse.json(
@@ -195,8 +180,8 @@ export async function POST(request: NextRequest) {
           : null,
         // Notify if message was sent with force_send override
         force_sent: force_send && isNegativeTone,
-        warning: force_send && isNegativeTone && toneAnalysis
-          ? `Το μήνυμα αποθηκεύτηκε με flag "${toneAnalysis.tone}" - θα εμφανιστεί στο επίσημο ιστορικό.`
+        warning: force_send && isNegativeTone
+          ? 'Το μήνυμα στάλθηκε με επισήμανση τόνου και θα φαίνεται έτσι στο ιστορικό.'
           : undefined,
       },
       { status: 201 }

@@ -3,6 +3,9 @@ export const DEMO_MOM = '00000000-0000-0000-0000-000000000001';
 export const DEMO_DAD = '00000000-0000-0000-0000-000000000002';
 export const DEMO_CASE = '00000000-0000-0000-0000-000000000099';
 
+export const DEMO_CHILD = { name: 'Νίκος', birthDate: '2018-04-12' };
+export const DEMO_ACCOUNT = { name: 'Μαρία', role: 'mother' as const, email: 'maria@example.com' };
+
 export const isDemo = () => typeof window !== 'undefined' && localStorage.getItem('demo_mode') === 'true';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString();

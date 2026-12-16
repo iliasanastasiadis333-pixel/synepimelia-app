@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Logo } from './Logo';
+import { HomeLink, Logo } from './Logo';
 
 const LINKS = [
   ['/terms', 'Όροι Χρήσης'],
@@ -62,9 +62,7 @@ export function LegalLayout({
         <div className="legal mt-10">{children}</div>
 
         <p className="mt-12 border-t border-line pt-6">
-          <Link href="/" className="text-sm font-semibold underline underline-offset-4">
-            Πίσω στην αρχική
-          </Link>
+          <HomeLink className="text-sm font-semibold underline underline-offset-4">Πίσω στην αρχική</HomeLink>
         </p>
       </div>
     </main>

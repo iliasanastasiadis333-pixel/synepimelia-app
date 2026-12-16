@@ -9,21 +9,45 @@ const adminClient = () =>
   );
 
 // Removes everything that is tied to this user's identity:
-// - their own messages, expenses, swap requests and payments (deleted)
+// - their own messages, expenses, unapproved swap requests, schedule proposals and payments (deleted)
 // - references in rows they approved/responded to/uploaded (cleared)
 // - their profile (name and role)
+// The weekly schedule and approved swaps stay: they are the case calendar the other parent relies on.
 // Then the auth account itself is scrubbed and soft-deleted.
+// Οι φωτογραφίες και τα φωνητικά που έστειλε, από τον χώρο αρχείων.
+async function removeChatFiles(supabase: ReturnType<typeof adminClient>, userId: string) {
+  const { data: cases, error } = await supabase.from('cases').select('id').or(`parent1_id.eq.${userId},parent2_id.eq.${userId}`);
+  if (error) return { error };
+
+  const bucket = supabase.storage.from('chat-files');
+  for (const { id } of cases ?? []) {
+    const folder = `${id}/${userId}`;
+    for (;;) {
+      const list = await bucket.list(folder, { limit: 100 });
+      // Αν ο χώρος δεν έχει δημιουργηθεί ακόμη, δεν υπάρχει κάτι να διαγραφεί.
+      if (list.error) return { error: /not found/i.test(list.error.message) ? null : list.error };
+      if (list.data.length === 0) break;
+      const removed = await bucket.remove(list.data.map((f) => `${folder}/${f.name}`));
+      if (removed.error) return { error: removed.error };
+      if (removed.data.length === 0) return { error: new Error('files were not removed') };
+    }
+  }
+  return { error: null };
+}
+
 async function purgeUserData(supabase: ReturnType<typeof adminClient>, userId: string) {
   const steps: Array<{ name: string; run: () => PromiseLike<{ error: unknown }> }> = [
+    { name: 'chat_files', run: () => removeChatFiles(supabase, userId) },
     { name: 'messages', run: () => supabase.from('messages').delete().eq('sender_id', userId) },
+    { name: 'device_tokens', run: () => supabase.from('device_tokens').delete().eq('user_id', userId) },
     { name: 'expenses', run: () => supabase.from('expenses').delete().eq('paid_by_id', userId) },
-    { name: 'swap_requests', run: () => supabase.from('swap_requests').delete().eq('requested_by_id', userId) },
+    { name: 'swap_requests', run: () => supabase.from('swap_requests').delete().eq('requested_by_id', userId).neq('status', 'approved') },
+    { name: 'schedule_proposals', run: () => supabase.from('schedule_proposals').delete().eq('proposed_by_id', userId) },
     { name: 'payment_history', run: () => supabase.from('payment_history').delete().or(`from_parent_id.eq.${userId},to_parent_id.eq.${userId}`) },
     { name: 'expenses.approved_by', run: () => supabase.from('expenses').update({ approved_by_id: null }).eq('approved_by_id', userId) },
-    { name: 'swap_requests.responded_by', run: () => supabase.from('swap_requests').update({ responded_by_id: null }).eq('responded_by_id', userId) },
+    { name: 'swap_requests.responded_by', run: () => supabase.from('swap_requests').update({ responded_by_id: null, response_notes: null }).eq('responded_by_id', userId) },
     { name: 'documents.uploaded_by', run: () => supabase.from('documents').update({ uploaded_by_id: null }).eq('uploaded_by_id', userId) },
     { name: 'message_audit_trail.changed_by', run: () => supabase.from('message_audit_trail').update({ changed_by_id: null }).eq('changed_by_id', userId) },
-    { name: 'custody_schedule', run: () => supabase.from('custody_schedule').delete().eq('parent_id', userId) },
     { name: 'profiles', run: () => supabase.from('profiles').delete().eq('user_id', userId) },
   ];
 

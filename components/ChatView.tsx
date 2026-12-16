@@ -1,12 +1,14 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { MessageForm } from '@/components/MessageForm';
+import { Attachment } from '@/components/chat/Attachment';
+import { MessageForm, type Sent } from '@/components/MessageForm';
 import { Button } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
 import { EmptyState, SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { ConfirmSheet, Sheet } from '@/components/ui/Sheet';
+import { authHeaders } from '@/lib/authHeaders';
 import { DEMO_MOM, demoMessages } from '@/lib/demo';
 import { greekError } from '@/lib/errors';
 import { supabase } from '@/lib/supabaseClient';
@@ -17,12 +19,21 @@ type ChatMessage = {
   sender_id: string;
   created_at: string;
   flag_tone: boolean | null;
+  attachment_type?: 'image' | 'audio' | null;
 };
+
+// Οι σύνδεσμοι των αρχείων λήγουν σε μία ώρα· τους ανανεώνουμε λίγο νωρίτερα.
+const URL_LIFETIME = 50 * 60 * 1000;
+
+// Πόσα μηνύματα φορτώνονται κάθε φορά.
+const PAGE = 200;
 
 // Λίστα μηνυμάτων σε μορφή συνομιλίας. Τα μηνύματα διαβάζονται απευθείας από
 // τη βάση· το RLS επιτρέπει να τα βλέπουν μόνο τα μέλη της υπόθεσης.
 export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [shown, setShown] = useState(PAGE);
+  const [hasOlder, setHasOlder] = useState(false);
   const [myId, setMyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -33,6 +44,26 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [reportId, setReportId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [files, setFiles] = useState<Record<string, { url: string; at: number }>>({});
+  const fetched = useRef(new Map<string, number>());
+
+  const loadFiles = useCallback(
+    async (list: ChatMessage[]) => {
+      const now = Date.now();
+      const ids = list.filter((m) => m.attachment_type && now - (fetched.current.get(m.id) ?? 0) > URL_LIFETIME).map((m) => m.id);
+      for (let i = 0; i < ids.length; i += 100) {
+        const batch = ids.slice(i, i + 100);
+        const res = await fetch(`/api/messages/attachment?case_id=${encodeURIComponent(caseId)}&ids=${batch.join(',')}`, {
+          headers: await authHeaders(),
+        });
+        if (!res.ok) return;
+        const { urls } = (await res.json()) as { urls: Record<string, string> };
+        for (const id of Object.keys(urls)) fetched.current.set(id, now);
+        setFiles((current) => ({ ...current, ...Object.fromEntries(Object.entries(urls).map(([id, url]) => [id, { url, at: now }])) }));
+      }
+    },
+    [caseId]
+  );
 
   // Αναφορά και αποκλεισμός γίνονται στον server, με το token του χρήστη.
   const safetyRequest = useCallback(
@@ -103,19 +134,24 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
 
     const { data, error } = await supabase
       .from('messages')
-      .select('id, content, sender_id, created_at, flag_tone')
+      .select('*')
       .eq('case_id', caseId)
-      .order('created_at', { ascending: true })
-      .limit(200);
+      // Τα πιο πρόσφατα πρώτα, και ένα παραπάνω για να ξέρουμε αν υπάρχουν παλαιότερα.
+      .order('created_at', { ascending: false })
+      .limit(shown + 1);
 
     if (error) {
       setLoadError(greekError(error.message, 'Δεν φορτώθηκαν τα μηνύματα.'));
     } else {
-      setMessages((data ?? []) as ChatMessage[]);
+      const newest = (data ?? []) as ChatMessage[];
+      setHasOlder(newest.length > shown);
+      const page = newest.slice(0, shown).reverse();
+      setMessages(page);
       setLoadError('');
+      loadFiles(page).catch(console.error);
     }
     setLoading(false);
-  }, [caseId, isDemoMode]);
+  }, [caseId, isDemoMode, shown, loadFiles]);
 
   useEffect(() => {
     load();
@@ -125,19 +161,23 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
     return () => clearInterval(interval);
   }, [load, isDemoMode]);
 
+  // Κατεβαίνουμε κάτω μόνο όταν αλλάζει το τελευταίο μήνυμα, όχι όταν φορτώνουν παλαιότερα.
+  const lastId = messages.at(-1)?.id;
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [messages.length]);
+  }, [lastId]);
 
   // Στο demo το μήνυμα μένει μόνο στην οθόνη.
-  const handleSent = (content: string) => {
+  const handleSent = ({ content, type, url }: Sent) => {
     if (!isDemoMode) {
       load();
       return;
     }
+    const id = `demo-${Date.now()}`;
+    if (url) setFiles((current) => ({ ...current, [id]: { url, at: Date.now() } }));
     setMessages((list) => [
       ...list,
-      { id: `demo-${list.length}`, content, sender_id: DEMO_MOM, created_at: new Date().toISOString(), flag_tone: false },
+      { id, content, sender_id: DEMO_MOM, created_at: new Date().toISOString(), flag_tone: false, attachment_type: type },
     ]);
   };
 
@@ -164,6 +204,13 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
       )}
 
       <div className="flex-1 space-y-1.5 overflow-y-auto py-3">
+        {hasOlder && !loadError && (
+          <div className="flex justify-center">
+            <Button variant="text" size="sm" onClick={() => setShown((n) => n + PAGE)}>
+              Παλαιότερα μηνύματα
+            </Button>
+          </div>
+        )}
         {loading ? (
           <SkeletonList />
         ) : loadError ? (
@@ -183,7 +230,11 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
                       mine ? 'rounded-br-md bg-ink text-white' : 'rounded-bl-md border border-line bg-white'
                     }`}
                   >
-                    <p className="break-words whitespace-pre-wrap">{m.content}</p>
+                    {m.attachment_type ? (
+                      <Attachment type={m.attachment_type} url={files[m.id]?.url} label={m.content} />
+                    ) : (
+                      <p className="break-words whitespace-pre-wrap">{m.content}</p>
+                    )}
                     <p className={`mt-0.5 text-right text-xs tabular-nums ${mine ? 'text-brand-200' : 'text-muted'}`}>
                       {m.flag_tone ? 'επισημάνθηκε ο τόνος · ' : ''}
                       {new Date(m.created_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}

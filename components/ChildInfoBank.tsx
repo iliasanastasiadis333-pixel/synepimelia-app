@@ -7,8 +7,14 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { List, Surface } from '@/components/ui/Surface';
+import { fromKey } from '@/lib/dates';
 import { isDemo } from '@/lib/demo';
 import { supabase } from '@/lib/supabaseClient';
+
+export interface Child {
+  name: string;
+  birthDate: string | null; // YYYY-MM-DD
+}
 
 interface ChildInfo {
   amka: string;
@@ -28,7 +34,7 @@ const FIELDS: { key: keyof ChildInfo; label: string; copyable: boolean }[] = [
   { key: 'bloodType', label: 'Ομάδα αίματος', copyable: false },
 ];
 
-export function ChildInfoBank({ caseId }: { caseId: string }) {
+export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child | null }) {
   const [isDemoMode] = useState(isDemo);
   const [info, setInfo] = useState<ChildInfo>(EMPTY);
   const [draft, setDraft] = useState<ChildInfo>(EMPTY);
@@ -123,6 +129,17 @@ export function ChildInfoBank({ caseId }: { caseId: string }) {
     <div className="space-y-4">
       {savedNote && <Notice tone="success">{savedNote}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+
+      {child?.name && (
+        <div className="px-1">
+          <h2 className="text-2xl font-bold break-words">{child.name}</h2>
+          {child.birthDate && (
+            <p className="text-sm text-muted">
+              Ημερομηνία γέννησης: {fromKey(child.birthDate).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })}
+            </p>
+          )}
+        </div>
+      )}
 
       {editing ? (
         <Surface className="p-4">

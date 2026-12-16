@@ -39,6 +39,20 @@ export function SwapRequestsList({ swaps }: { swaps: ReturnType<typeof useSwaps>
     setError('');
   };
 
+  const handleCancel = async (id: string) => {
+    setIsSubmitting(true);
+    setError('');
+    setNotice('');
+    try {
+      await respond(id, 'cancelled');
+      setNotice('Το αίτημα ακυρώθηκε.');
+    } catch (err) {
+      setError(greekError(err, 'Το αίτημα δεν ακυρώθηκε. Δοκιμάστε ξανά.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleRespond = async () => {
     if (!answer) return;
     setIsSubmitting(true);
@@ -60,6 +74,7 @@ export function SwapRequestsList({ swaps }: { swaps: ReturnType<typeof useSwaps>
   return (
     <div className="space-y-6">
       {notice && <Notice tone="success">{notice}</Notice>}
+      {error && !answer && <Notice tone="error">{error}</Notice>}
 
       {requests.length === 0 && <EmptyState title="Δεν υπάρχουν αιτήματα" text="Για νέο αίτημα, επιλέξτε μια ημέρα στον μήνα." />}
 
@@ -86,6 +101,11 @@ export function SwapRequestsList({ swaps }: { swaps: ReturnType<typeof useSwaps>
                 <dd className="font-semibold tabular-nums">{shortDay(fromKey(r.requested_date))}</dd>
               </div>
             </dl>
+            {mine && (
+              <Button variant="secondary" block className="mt-4" onClick={() => handleCancel(r.id)} disabled={isSubmitting}>
+                Ακύρωση αιτήματος
+              </Button>
+            )}
             {!mine && (
               <div className="mt-4 flex gap-2">
                 <Button className="flex-1" onClick={() => setAnswer({ id: r.id, status: 'approved' })}>

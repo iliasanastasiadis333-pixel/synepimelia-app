@@ -1,16 +1,21 @@
 import { authHeaders } from '@/lib/authHeaders';
+import type { Swap } from '@/lib/custodyDays';
 import { DEMO_DAD, DEMO_MOM } from '@/lib/demo';
+
+export { custodyParent, dateKey, swapProblem, type Swap } from '@/lib/custodyDays';
 
 export interface Parent {
   id: string;
   role: 'mother' | 'father' | null;
   name: string | null;
+  active?: boolean; // false: ο λογαριασμός του έχει διαγραφεί
 }
 
-export interface Swap {
-  requested_by_id: string;
-  original_date: string;
-  requested_date: string;
+export interface Proposal {
+  id: string;
+  proposed_by_id: string;
+  days: string[]; // 7 ημέρες, από Δευτέρα
+  status: 'pending' | 'declined';
 }
 
 export interface Custody {
@@ -18,13 +23,10 @@ export interface Custody {
   parents: Parent[];
   schedule: Record<number, string>; // 0 = Δευτέρα
   swaps: Swap[];
+  proposal?: Proposal | null; // αλλαγή προγράμματος προς έγκριση
 }
 
 export const EMPTY_CUSTODY: Custody = { me: '', parents: [], schedule: {}, swaps: [] };
-
-// Τοπική ημερομηνία (το toISOString γυρίζει την προηγούμενη ημέρα στην Ελλάδα).
-export const dateKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 export async function loadCustody(caseId: string, demo: boolean): Promise<Custody> {
   if (demo) {
@@ -47,18 +49,7 @@ export async function loadCustody(caseId: string, demo: boolean): Promise<Custod
   data.schedule.forEach((entry: { day_of_week: number; parent_id: string }) => {
     schedule[entry.day_of_week] = entry.parent_id;
   });
-  return { me: data.me, parents: data.parents, schedule, swaps: data.swaps };
-}
-
-// Εβδομαδιαίο πρόγραμμα, με τις εγκεκριμένες ανταλλαγές από πάνω.
-export function custodyParent({ schedule, swaps, parents }: Custody, date: Date): string | undefined {
-  const key = dateKey(date);
-  let parent: string | undefined = schedule[(date.getDay() + 6) % 7];
-  for (const swap of swaps) {
-    if (swap.original_date === key) parent = parents.find((p) => p.id !== swap.requested_by_id)?.id ?? parent;
-    else if (swap.requested_date === key) parent = swap.requested_by_id;
-  }
-  return parent;
+  return { me: data.me, parents: data.parents, schedule, swaps: data.swaps, proposal: data.proposal };
 }
 
 // Ρόλος του γονέα, αλλιώς το όνομά του.

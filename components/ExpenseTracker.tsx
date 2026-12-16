@@ -11,6 +11,7 @@ import { StatusBadge, type Status } from '@/components/ui/StatusBadge';
 import { List, SectionLabel, Surface } from '@/components/ui/Surface';
 import { DEMO_MOM, isDemo } from '@/lib/demo';
 import { balance as computeBalance, CATEGORIES, euro, Expense, loadExpenses as fetchExpenses } from '@/lib/expenses';
+import { notifyExpense } from '@/lib/push';
 import { supabase } from '@/lib/supabaseClient';
 
 const STATUS: Record<Expense['status'], { status: Status; label: string }> = {
@@ -82,10 +83,11 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newExpense.description || !newExpense.amount) {
+    const positive = Number(newExpense.amount) >= 0.01;
+    if (!newExpense.description || !positive) {
       setMissing({
         description: newExpense.description ? undefined : 'Γράψτε τι πληρώσατε.',
-        amount: newExpense.amount ? undefined : 'Γράψτε το ποσό.',
+        amount: positive ? undefined : newExpense.amount ? 'Το ποσό πρέπει να είναι πάνω από το μηδέν.' : 'Γράψτε το ποσό.',
       });
       return;
     }
@@ -112,16 +114,21 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
     }
 
     try {
-      const { error: err } = await supabase.from('expenses').insert({
-        case_id: caseId,
-        description: newExpense.description,
-        amount: parseFloat(newExpense.amount),
-        category: newExpense.category,
-        paid_by_id: currentUserId,
-        status: 'pending',
-      });
+      const { data: created, error: err } = await supabase
+        .from('expenses')
+        .insert({
+          case_id: caseId,
+          description: newExpense.description,
+          amount: parseFloat(newExpense.amount),
+          category: newExpense.category,
+          paid_by_id: currentUserId,
+          status: 'pending',
+        })
+        .select('id')
+        .maybeSingle();
 
       if (err) throw err;
+      if (created) notifyExpense(created.id);
 
       // Ανανέωση λίστας
       await loadExpenses();
@@ -148,6 +155,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
         .eq('id', expenseId);
 
       if (err) throw err;
+      notifyExpense(expenseId);
       await loadExpenses();
     } catch (err) {
       console.error('Σφάλμα έγκρισης:', err);
@@ -166,6 +174,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
       const { error: err } = await supabase.from('expenses').update({ status: 'rejected' }).eq('id', expenseId);
 
       if (err) throw err;
+      notifyExpense(expenseId);
       await loadExpenses();
     } catch (err) {
       console.error('Σφάλμα απόρριψης:', err);
@@ -292,6 +301,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
             label="Ποσό (€)"
             type="number"
             step="0.01"
+            min="0.01"
             inputMode="decimal"
             placeholder="0,00"
             value={newExpense.amount}

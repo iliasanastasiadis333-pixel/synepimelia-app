@@ -67,7 +67,7 @@ export function useSwaps(caseId: string, demo: boolean) {
     reload();
   }, [reload]);
 
-  const respond = async (id: string, status: 'approved' | 'declined', notes: string) => {
+  const respond = async (id: string, status: 'approved' | 'declined' | 'cancelled', notes = '') => {
     const response_notes = notes.trim() || null;
     if (!demo) {
       const response = await fetch(`/api/calendar/swap-request/${id}/respond`, {

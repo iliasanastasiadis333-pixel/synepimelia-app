@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { admin, getCaseParents, getUserId } from '@/lib/serverCase';
+import { swapProblem } from '@/lib/custodyDays';
+import { notify } from '@/lib/notify';
+import { admin, getCaseParents, getCustodyDays, getUserId } from '@/lib/serverCase';
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 const isDate = (value: unknown): value is string =>
@@ -42,6 +44,17 @@ export async function POST(request: NextRequest) {
   if (!parents) return fail('Forbidden', 403);
   if (parents.length < 2) return fail('Πρέπει πρώτα να συνδεθεί ο δεύτερος γονέας.', 400);
 
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());
+  if (original_date < today || requested_date < today) return fail('Οι ημερομηνίες έχουν περάσει.', 400);
+
+  try {
+    const problem = swapProblem(await getCustodyDays(caseId, parents), userId, original_date, requested_date);
+    if (problem) return fail(problem, 400);
+  } catch (err) {
+    console.error('Swap check failed:', err);
+    return fail('Αποτυχία αποστολής αιτήματος', 500);
+  }
+
   const { error } = await admin
     .from('swap_requests')
     .insert({ case_id: caseId, requested_by_id: userId, original_date, requested_date, status: 'pending' });
@@ -51,5 +64,6 @@ export async function POST(request: NextRequest) {
     return fail('Αποτυχία αποστολής αιτήματος', 500);
   }
 
+  notify(parents.find((p) => p.id !== userId)?.id, 'Νέο αίτημα ανταλλαγής ημέρας περιμένει απάντηση.');
   return NextResponse.json({ success: true }, { status: 201 });
 }

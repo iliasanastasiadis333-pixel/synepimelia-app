@@ -1,21 +1,23 @@
 'use client';
 
-import { ArrowLeft, CalendarDays, FolderHeart, House, LayoutGrid, MessageCircle, Settings, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarDays, FileText, FolderHeart, House, LayoutGrid, MessageCircle, Settings, Wallet } from 'lucide-react';
+import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { CalendarSection, type CalendarView } from '@/components/CalendarSection';
 import { HomeView, type HomeTarget } from '@/components/HomeView';
 import { ExpenseTracker } from '@/components/ExpenseTracker';
-import { ChildInfoBank } from '@/components/ChildInfoBank';
-import { CourtReportExport } from '@/components/CourtReportExport';
+import { ChildInfoBank, type Child } from '@/components/ChildInfoBank';
 import { ChatView } from '@/components/ChatView';
-import { AuthShell } from '@/components/AuthShell';
+import { InviteCard } from '@/components/InviteCard';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { List, ListRow, Surface } from '@/components/ui/Surface';
+import { DEMO_ACCOUNT, DEMO_CHILD } from '@/lib/demo';
 import { greekError } from '@/lib/errors';
+import { registerPush, unregisterPush } from '@/lib/push';
 
 type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'infobank' | 'account';
 
@@ -43,8 +45,19 @@ const TABS: Section[] = ['home', 'calendar', 'expenses', 'messages', 'more'];
 const MORE: Section[] = ['infobank', 'account'];
 const MORE_TEXT: Partial<Record<Section, string>> = {
   infobank: 'ΑΜΚΑ, ΑΦΜ, ταυτότητα, ομάδα αίματος',
-  account: 'Αναφορά, αποσύνδεση, διαγραφή',
+  account: 'Τα στοιχεία σας, απόρρητο, αποσύνδεση',
 };
+const ROLE_LABELS = { mother: 'Μητέρα', father: 'Πατέρας' };
+const LEGAL_LINKS = [
+  ['/privacy', 'Πολιτική απορρήτου'],
+  ['/terms', 'Όροι χρήσης'],
+];
+
+interface Account {
+  name: string;
+  role: 'mother' | 'father' | null;
+  email: string;
+}
 
 export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -52,11 +65,8 @@ export default function Dashboard() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [caseId, setCaseId] = useState('');
   const [caseLoadError, setCaseLoadError] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [signupNotice, setSignupNotice] = useState('');
+  const [child, setChild] = useState<Child | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
   const [activeTab, setActiveTab] = useState<Section>('home');
   const [calendarView, setCalendarView] = useState<CalendarView>('month');
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -73,6 +83,8 @@ export default function Dashboard() {
         setIsDemoMode(true);
         setIsLoggedIn(true);
         setCaseId(demoCaseId);
+        setChild(DEMO_CHILD);
+        setAccount(DEMO_ACCOUNT);
         setSessionChecked(true);
         return;
       }
@@ -95,7 +107,10 @@ export default function Dashboard() {
           window.location.replace('/onboarding');
           return;
         }
+        setChild(body.child);
+        setAccount(body.account);
         setCaseId(body.caseId);
+        registerPush().catch(console.error);
       }
     };
     checkUser();
@@ -114,65 +129,15 @@ export default function Dashboard() {
     };
   }, []);
 
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
-    setSignupNotice('');
-
-    try {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) throw error;
-      setSignupNotice('Ελέγξτε το email σας για τον σύνδεσμο επιβεβαίωσης.');
-      setEmail('');
-      setPassword('');
-    } catch (err) {
-      setError(greekError(err, 'Η εγγραφή απέτυχε'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      setEmail('');
-      setPassword('');
-    } catch (err) {
-      setError(greekError(err, 'Η σύνδεση απέτυχε'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleSignOut = async () => {
     localStorage.removeItem('demo_mode');
     setIsDemoMode(false);
     if (!isDemoMode) {
+      await unregisterPush().catch(console.error);
       await supabase.auth.signOut();
     }
     setCaseId('');
     setIsLoggedIn(false);
-  };
-
-  const handleDemoMode = () => {
-    // Use real demo user IDs from database
-    const DEMO_USER_ID = '00000000-0000-0000-0000-000000000001'; // Mom
-    const DEMO_CASE_ID = '00000000-0000-0000-0000-000000000099';
-
-    localStorage.setItem('demo_mode', 'true');
-    localStorage.setItem('demo_user_id', DEMO_USER_ID);
-    localStorage.setItem('demo_case_id', DEMO_CASE_ID);
-    setIsDemoMode(true);
-    setIsLoggedIn(true);
-    setCaseId(DEMO_CASE_ID);
-    setEmail('');
-    setPassword('');
   };
 
   const handleDeleteAccount = async () => {
@@ -200,46 +165,18 @@ export default function Dashboard() {
     }
   };
 
-  if (!sessionChecked) {
+  // Η σύνδεση γίνεται σε μία μόνο οθόνη, το /login (και μετά την αποσύνδεση).
+  useEffect(() => {
+    if (sessionChecked && !isLoggedIn) window.location.replace('/login');
+  }, [sessionChecked, isLoggedIn]);
+
+  if (!sessionChecked || !isLoggedIn) {
     return (
       <main className="min-h-screen bg-paper">
         <div className="mx-auto max-w-xl space-y-4 px-4 pt-16">
           <SkeletonList />
         </div>
       </main>
-    );
-  }
-
-  // Login Screen
-  if (!isLoggedIn) {
-    return (
-      <AuthShell title="Είσοδος">
-        <form onSubmit={handleSignIn} className="space-y-4">
-          <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <TextField
-            label="Κωδικός πρόσβασης"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <div className="flex gap-2">
-            <Button type="submit" className="flex-1" disabled={isLoading || !email || !password}>
-              {isLoading ? 'Περιμένετε...' : 'Σύνδεση'}
-            </Button>
-            <Button variant="secondary" className="flex-1" onClick={handleSignUp} disabled={isLoading || !email || !password}>
-              Εγγραφή
-            </Button>
-          </div>
-        </form>
-
-        {error && <Notice tone="error">{error}</Notice>}
-        {signupNotice && <Notice tone="success">{signupNotice}</Notice>}
-
-        <Button variant="text" block onClick={handleDemoMode}>
-          Άνοιγμα του demo
-        </Button>
-      </AuthShell>
     );
   }
 
@@ -294,13 +231,13 @@ export default function Dashboard() {
           )
         ) : (
           <>
-            {activeTab === 'home' && <HomeView caseId={caseId} isDemoMode={isDemoMode} onOpen={openFromHome} />}
+            {activeTab === 'home' && <HomeView caseId={caseId} childName={child?.name} isDemoMode={isDemoMode} onOpen={openFromHome} />}
             {activeTab === 'calendar' && (
               <CalendarSection caseId={caseId} isDemoMode={isDemoMode} view={calendarView} onViewChange={setCalendarView} />
             )}
             {activeTab === 'expenses' && <ExpenseTracker caseId={caseId} />}
             {activeTab === 'messages' && <ChatView caseId={caseId} isDemoMode={isDemoMode} />}
-            {activeTab === 'infobank' && <ChildInfoBank caseId={caseId} />}
+            {activeTab === 'infobank' && <ChildInfoBank caseId={caseId} child={child} />}
             {activeTab === 'more' && (
               <List>
                 {MORE.map((s) => {
@@ -319,18 +256,33 @@ export default function Dashboard() {
             )}
             {activeTab === 'account' && (
               <div className="space-y-6">
-                <Surface className="space-y-2 p-4">
-                  <CourtReportExport caseId={caseId} />
-                  <Button variant="secondary" block onClick={handleSignOut}>
-                    Αποσύνδεση
-                  </Button>
-                </Surface>
+                {account && (
+                  <Surface className="p-4">
+                    <p className="text-lg font-bold break-words">{account.name || 'Χωρίς όνομα'}</p>
+                    {account.role && <p className="text-sm text-muted">{ROLE_LABELS[account.role]}</p>}
+                    <p className="mt-1 text-sm break-all text-muted">{account.email}</p>
+                  </Surface>
+                )}
+                <InviteCard caseId={caseId} isDemoMode={isDemoMode} />
+                <List>
+                  {LEGAL_LINKS.map(([href, label]) => (
+                    <li key={href}>
+                      <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold hover:bg-paper">
+                        <FileText className="h-5 w-5 flex-none text-muted" aria-hidden="true" />
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </List>
+                <Button variant="secondary" block onClick={handleSignOut}>
+                  Αποσύνδεση
+                </Button>
                 {!isDemoMode && (
                   <Surface className="space-y-3 p-4">
                     <h2 className="font-semibold">Διαγραφή λογαριασμού</h2>
                     <p className="text-sm text-muted">
-                      Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα, τα έξοδα και τα αιτήματά σας. Το εγκεκριμένο
-                      πρόγραμμα φύλαξης παραμένει ως ιστορικό για τον άλλο γονέα.
+                      Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα (και οι φωτογραφίες και τα φωνητικά), τα έξοδα και τα αιτήματα που δεν εγκρίθηκαν. Το
+                      πρόγραμμα φύλαξης και οι εγκεκριμένες ανταλλαγές παραμένουν ως ιστορικό για τον άλλο γονέα.
                     </p>
                     <TextField
                       label="Για επιβεβαίωση γράψτε ΔΙΑΓΡΑΦΗ"

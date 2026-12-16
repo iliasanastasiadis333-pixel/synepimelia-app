@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { InviteCard } from '@/components/InviteCard';
 import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -19,7 +20,17 @@ type LastMessage = { content: string; sender_id: string; created_at: string };
 const addDays = (date: Date, n: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
 
 // Η αρχική οθόνη: πρώτα ποιος έχει το παιδί, μετά ό,τι περιμένει τον γονέα.
-export function HomeView({ caseId, isDemoMode, onOpen }: { caseId: string; isDemoMode: boolean; onOpen: (t: HomeTarget) => void }) {
+export function HomeView({
+  caseId,
+  childName,
+  isDemoMode,
+  onOpen,
+}: {
+  caseId: string;
+  childName?: string;
+  isDemoMode: boolean;
+  onOpen: (t: HomeTarget) => void;
+}) {
   const [custody, setCustody] = useState<Custody>(EMPTY_CUSTODY);
   const [custodyState, setCustodyState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -71,24 +82,30 @@ export function HomeView({ caseId, isDemoMode, onOpen }: { caseId: string; isDem
   );
   const b = balance(expenses, userId ?? '');
   const toApprove = userId ? expenses.filter((e) => e.status === 'pending' && e.paid_by_id !== userId) : [];
-  const waiting = swaps.pending.length + toApprove.length;
+  const proposal = custody.proposal?.status === 'pending' ? custody.proposal : null;
+  const toAnswer = proposal && proposal.proposed_by_id !== custody.me ? proposal : null;
+  const waiting = swaps.pending.length + toApprove.length + (toAnswer ? 1 : 0);
   const swapCustody: Custody = { me: swaps.me, parents: swaps.parents, schedule: {}, swaps: [] };
 
   return (
     <div className="space-y-6">
+      <InviteCard caseId={caseId} isDemoMode={isDemoMode} />
+
       {custodyState === 'loading' ? (
         <SkeletonList rows={2} />
       ) : custodyState === 'error' ? (
         <Notice tone="error">Δεν φορτώθηκε το πρόγραμμα. Ανοίξτε ξανά την εφαρμογή.</Notice>
       ) : (
         <button type="button" onClick={() => onOpen('calendar')} className="block w-full rounded-2xl border border-line bg-white p-4 text-left">
-          <span className="block text-xs font-semibold text-muted">{todayParent ? 'Σήμερα το παιδί είναι με' : 'Σήμερα'}</span>
+          <span className="block text-xs font-semibold text-muted">{childName ? `${childName} · σήμερα${todayParent ? ' με' : ''}` : todayParent ? 'Σήμερα το παιδί είναι με' : 'Σήμερα'}</span>
           <span className="mt-0.5 block text-[32px] leading-tight font-bold">
             {todayParent ? parentPhrase(custody, todayParent, 'object') : 'Χωρίς πρόγραμμα'}
           </span>
           <span className="mt-0.5 block text-sm text-muted">
             {!todayParent
-              ? 'Ορίστε το εβδομαδιαίο πρόγραμμα στο Ημερολόγιο.'
+              ? proposal
+                ? 'Το πρόγραμμα που προτάθηκε περιμένει έγκριση.'
+                : 'Ορίστε το εβδομαδιαίο πρόγραμμα στο Ημερολόγιο.'
               : change
                 ? `Αλλαγή ${onDay(change)}`
                 : 'Δεν υπάρχει αλλαγή τον επόμενο μήνα.'}
@@ -115,10 +132,18 @@ export function HomeView({ caseId, isDemoMode, onOpen }: { caseId: string; isDem
 
       <section>
         <SectionLabel>Περιμένουν εσάς</SectionLabel>
-        {swaps.loading || userId === null ? (
+        {swaps.loading || userId === null || custodyState === 'loading' ? (
           <SkeletonList rows={1} />
         ) : (
           <List>
+            {toAnswer && (
+              <ListRow
+                title="Νέο εβδομαδιαίο πρόγραμμα"
+                text={`Πρόταση από ${parentPhrase(custody, toAnswer.proposed_by_id, 'object')}`}
+                trailing={<StatusBadge status="pending">Απάντηση</StatusBadge>}
+                onClick={() => onOpen('calendar')}
+              />
+            )}
             {swaps.pending.map((r) => (
               <ListRow
                 key={r.id}

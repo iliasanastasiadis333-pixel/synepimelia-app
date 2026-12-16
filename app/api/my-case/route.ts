@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-// Επιστρέφει την υπόθεση του συνδεδεμένου χρήστη (ή null αν δεν έχει καμία).
+// Η υπόθεση του συνδεδεμένου χρήστη (ή null αν δεν έχει καμία), με το όνομα του
+// παιδιού και τα στοιχεία του ίδιου για τη σελίδα «Λογαριασμός».
 // Ο έλεγχος γίνεται στον server με το token του χρήστη.
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,17 +22,23 @@ export async function GET(request: NextRequest) {
   }
 
   const userId = userData.user.id;
-  const { data, error } = await admin
-    .from('cases')
-    .select('id')
-    .or(`parent1_id.eq.${userId},parent2_id.eq.${userId}`)
-    .limit(1);
+  const [cases, profile] = await Promise.all([
+    admin.from('cases').select('id, child_name, child_dob').or(`parent1_id.eq.${userId},parent2_id.eq.${userId}`).limit(1),
+    admin.from('profiles').select('full_name, role').eq('user_id', userId).maybeSingle(),
+  ]);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (cases.error) {
+    return NextResponse.json({ error: cases.error.message }, { status: 500 });
   }
 
+  const found = cases.data?.[0];
   return NextResponse.json({
-    caseId: data && data.length > 0 ? data[0].id : null,
+    caseId: found?.id ?? null,
+    child: found ? { name: found.child_name ?? '', birthDate: found.child_dob ?? null } : null,
+    account: {
+      name: profile.data?.full_name ?? '',
+      role: profile.data?.role ?? null,
+      email: userData.user.email ?? '',
+    },
   });
 }
