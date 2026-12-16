@@ -1,10 +1,10 @@
 'use client';
 
-import { ArrowLeftRight, CalendarDays, EllipsisVertical, FolderHeart, MessageCircle, Settings, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, CalendarDays, ChevronRight, FolderHeart, House, LayoutGrid, MessageCircle, Settings, Wallet } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { CustodyCalendar } from '@/components/CustodyCalendar';
-import { MessageForm } from '@/components/MessageForm';
+import { HomeView } from '@/components/HomeView';
 import { SwapRequestsList } from '@/components/SwapRequestsList';
 import { ExpenseTracker } from '@/components/ExpenseTracker';
 import { ChildInfoBank } from '@/components/ChildInfoBank';
@@ -13,25 +13,32 @@ import { ChatView } from '@/components/ChatView';
 import { AuthShell } from '@/components/AuthShell';
 import { Logo } from '@/components/Logo';
 
-type Section = 'messages' | 'calendar' | 'swaps' | 'expenses' | 'infobank' | 'account';
+type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'swaps' | 'infobank' | 'account';
 
 const SECTION_LABELS: Record<Section, string> = {
-  messages: 'Συνομιλία',
+  home: 'Αρχική',
   calendar: 'Ημερολόγιο',
-  swaps: 'Ανταλλαγές',
   expenses: 'Έξοδα',
+  messages: 'Μηνύματα',
+  more: 'Περισσότερα',
+  swaps: 'Ανταλλαγές',
   infobank: 'Φάκελος παιδιού',
   account: 'Λογαριασμός',
 };
 
 const SECTION_ICONS: Record<Section, typeof MessageCircle> = {
-  messages: MessageCircle,
+  home: House,
   calendar: CalendarDays,
-  swaps: ArrowLeftRight,
   expenses: Wallet,
+  messages: MessageCircle,
+  more: LayoutGrid,
+  swaps: ArrowLeftRight,
   infobank: FolderHeart,
   account: Settings,
 };
+
+const TABS: Section[] = ['home', 'calendar', 'expenses', 'messages', 'more'];
+const MORE: Section[] = ['swaps', 'infobank', 'account'];
 
 export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -42,9 +49,7 @@ export default function Dashboard() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  // Η αρχική ενότητα είναι η συνομιλία· στο κινητό τα υπόλοιπα ανοίγουν από το μενού (⋮).
-  const [activeTab, setActiveTab] = useState<Section>('messages');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<Section>('home');
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -230,7 +235,7 @@ export default function Dashboard() {
         <button
           type="button"
           onClick={handleDemoMode}
-          className="w-full px-4 py-3 bg-coral-600 text-white font-semibold rounded-full hover:bg-coral-500 transition"
+          className="w-full px-4 py-3 bg-brand-800 text-white font-semibold rounded-full hover:bg-brand-800 transition"
         >
           Άνοιγμα του demo
         </button>
@@ -238,288 +243,138 @@ export default function Dashboard() {
     );
   }
 
-  const openSection = (s: Section) => {
-    setActiveTab(s);
-    setMenuOpen(false);
-  };
+  const isSub = MORE.includes(activeTab);
 
   // Dashboard
   return (
-    <main className="min-h-screen bg-paper">
-      {/* Κινητό: μπάρα με τίτλο ενότητας και μενού (⋮) */}
-      <div className="md:hidden sticky top-0 z-40 bg-white border-b border-stone-200">
-        <div className="px-4 py-3 flex items-center justify-between">
-          <button onClick={() => openSection('messages')} className="text-left min-w-0">
-            <span className="block text-lg font-bold text-stone-900 truncate">{SECTION_LABELS[activeTab]}</span>
-            {isDemoMode && <span className="text-xs text-coral-700 font-semibold">Δοκιμαστική λειτουργία</span>}
-          </button>
-          <button
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Μενού"
-            aria-expanded={menuOpen}
-            className="w-10 h-10 flex items-center justify-center rounded-full text-stone-700 hover:bg-stone-100"
-          >
-            <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {menuOpen && (
-          <div className="absolute right-3 top-14 w-64 bg-white rounded-xl shadow-2xl border border-stone-200 py-2 z-50">
-            {(Object.keys(SECTION_LABELS) as Section[]).map((s) => {
-              const Icon = SECTION_ICONS[s];
-              return (
-                <button
-                  key={s}
-                  onClick={() => openSection(s)}
-                  className={`w-full flex items-center gap-3 text-left px-4 py-3 text-sm font-medium hover:bg-stone-50 ${
-                    activeTab === s ? 'text-brand-600' : 'text-stone-800'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {SECTION_LABELS[s]}
-                </button>
-              );
-            })}
-            {caseId && (
-              <div className="px-4 py-2 border-t border-stone-100 mt-1">
-                <CourtReportExport caseId={caseId} />
-              </div>
-            )}
-            {caseId && (
-              <button
-                onClick={() => {
-                  setMenuOpen(false);
-                  setCaseId('');
-                }}
-                className="w-full text-left px-4 py-3 text-sm font-medium text-stone-800 hover:bg-stone-50"
-              >
-                Αλλαγή υπόθεσης
-              </button>
-            )}
-            <button
-              onClick={() => {
-                setMenuOpen(false);
-                handleSignOut();
-              }}
-              className="w-full text-left px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 border-t border-stone-100 mt-1"
-            >
-              Αποσύνδεση
+    <main className="min-h-screen bg-paper pb-24">
+      <header className="sticky top-0 z-30 bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-xl items-center gap-3 px-4">
+          {isSub ? (
+            <button type="button" onClick={() => setActiveTab('more')} aria-label="Πίσω" className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-          </div>
-        )}
-      </div>
-
-      {/* Header (υπολογιστής) */}
-      <div className="hidden md:block sticky top-0 z-40 bg-white border-b border-stone-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center gap-4">
-          <div className="flex items-center gap-3">
-            <Logo />
-            {isDemoMode && (
-              <span className="px-3 py-1 bg-coral-100 text-coral-800 text-xs font-semibold rounded-full">
-                Δοκιμαστική λειτουργία με παραδείγματα
-              </span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            {caseId && <CourtReportExport caseId={caseId} />}
-            <button
-              onClick={handleSignOut}
-              className="px-4 py-2 border border-stone-300 font-medium rounded-lg hover:bg-stone-50 transition"
-            >
-              Αποσύνδεση
-            </button>
-          </div>
+          ) : null}
+          {activeTab === 'home' ? <Logo /> : <h1 className="text-xl font-extrabold">{SECTION_LABELS[activeTab]}</h1>}
+          {isDemoMode && (
+            <span className="ml-auto rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-sage-900">Δοκιμαστική λειτουργία</span>
+          )}
         </div>
-      </div>
+      </header>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8">
-        {/* Case Selection */}
+      <div className="mx-auto max-w-xl space-y-4 px-4 pt-1">
         {!caseId ? (
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center space-y-4">
-            <h2 className="text-2xl font-bold text-stone-900">Φόρτωση υπόθεσης</h2>
+          <div className="space-y-4 rounded-[2rem] bg-white p-8 text-center">
             {caseLoadError ? (
               <>
-                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-                  Σφάλμα φόρτωσης: {caseLoadError}
-                </p>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="px-6 py-2.5 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 transition"
-                >
+                <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">Σφάλμα φόρτωσης: {caseLoadError}</p>
+                <button type="button" onClick={() => window.location.reload()} className="rounded-2xl bg-brand-800 px-6 py-3 font-bold text-white">
                   Δοκιμή ξανά
                 </button>
               </>
             ) : (
-              <p className="text-stone-600 max-w-md mx-auto">Ένα λεπτό...</p>
+              <p className="text-stone-600">Φόρτωση υπόθεσης...</p>
             )}
           </div>
         ) : (
-          <div className="space-y-6">
-            {/* Case Header (μόνο υπολογιστής) */}
-            <div className="hidden md:flex bg-white rounded-lg shadow p-4 flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold text-stone-900">Η υπόθεσή σας</h2>
-                <p className="text-xs sm:text-sm text-stone-600 mt-1 font-mono break-all">{caseId}</p>
+          <>
+            {activeTab === 'home' && <HomeView caseId={caseId} isDemoMode={isDemoMode} onOpen={setActiveTab} />}
+            {activeTab === 'calendar' && <CustodyCalendar caseId={caseId} />}
+            {activeTab === 'expenses' && <ExpenseTracker caseId={caseId} />}
+            {activeTab === 'messages' && <ChatView caseId={caseId} isDemoMode={isDemoMode} />}
+            {activeTab === 'swaps' && (
+              <div className="space-y-4">
+                <p className="text-sm text-stone-600">Για νέο αίτημα, ανοίξτε το Ημερολόγιο και επιλέξτε μια ημέρα.</p>
+                <SwapRequestsList caseId={caseId} />
               </div>
-              <button
-                onClick={() => setCaseId('')}
-                className="self-start sm:self-auto px-4 py-2 border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50 transition"
-              >
-                Αλλαγή υπόθεσης
-              </button>
-            </div>
-
-            {/* Tab Navigation (μόνο υπολογιστής· στο κινητό χρησιμοποιείται το μενού ⋮) */}
-            <div className="hidden md:block bg-white rounded-lg shadow border-b border-stone-200">
-              <div className="flex overflow-x-auto">
-                {(['calendar', 'swaps', 'expenses', 'infobank', 'messages'] as Section[]).map((s) => {
+            )}
+            {activeTab === 'infobank' && (
+              <div className="rounded-[2rem] bg-white p-5">
+                <ChildInfoBank caseId={caseId} />
+              </div>
+            )}
+            {activeTab === 'more' && (
+              <ul className="space-y-3">
+                {MORE.map((s) => {
                   const Icon = SECTION_ICONS[s];
                   return (
-                    <button
-                      key={s}
-                      onClick={() => setActiveTab(s)}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 font-medium transition whitespace-nowrap ${
-                        activeTab === s
-                          ? 'text-brand-600 border-b-2 border-brand-600'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      {SECTION_LABELS[s]}
-                    </button>
+                    <li key={s}>
+                      <button type="button" onClick={() => setActiveTab(s)} className="flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left font-bold">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-100 text-sage-800">
+                          <Icon className="h-6 w-6" aria-hidden="true" />
+                        </span>
+                        <span className="flex-1">{SECTION_LABELS[s]}</span>
+                        <ChevronRight className="h-5 w-5 text-stone-400" aria-hidden="true" />
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* Tab Content */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Main Content */}
-              <div className="lg:col-span-2 space-y-6">
-                {activeTab === 'calendar' && (
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <h3 className="text-lg font-bold text-stone-900 mb-4">Πρόγραμμα φύλαξης</h3>
-                    <CustodyCalendar caseId={caseId} />
-                  </div>
-                )}
-
-                {activeTab === 'expenses' && (
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <h3 className="text-lg font-bold text-stone-900 mb-4">Κοινά έξοδα</h3>
-                    <ExpenseTracker caseId={caseId} />
-                  </div>
-                )}
-
-                {activeTab === 'infobank' && (
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <h3 className="text-lg font-bold text-stone-900 mb-4">Φάκελος παιδιού</h3>
-                    <ChildInfoBank caseId={caseId} />
-                  </div>
-                )}
-
-                {activeTab === 'messages' && (
-                  <div className="bg-white rounded-lg shadow p-4 md:p-6 space-y-4">
-                    <ChatView caseId={caseId} isDemoMode={isDemoMode} />
-                    <div className="border-t border-stone-200 pt-4">
-                      <h3 className="hidden md:block text-lg font-bold text-stone-900 mb-4">Νέο μήνυμα</h3>
-                      <MessageForm caseId={caseId} />
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === 'swaps' && (
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <h3 className="text-lg font-bold text-stone-900 mb-4">Ανταλλαγές ημερών</h3>
-                    <div className="text-stone-600 text-sm mb-4">
-                      Για νέο αίτημα, ανοίξτε το Ημερολόγιο και πατήστε «Αλλαγή» σε μια ημέρα.
-                    </div>
-                    <SwapRequestsList caseId={caseId} />
-                  </div>
-                )}
-              </div>
-
-              {/* Sidebar (μόνο υπολογιστής) */}
-              <div className="space-y-6 hidden lg:block">
-                {/* Swap Requests */}
-                {activeTab !== 'swaps' && (
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <h3 className="text-lg font-bold text-stone-900 mb-4">Αιτήματα</h3>
-                    <SwapRequestsList caseId={caseId} />
-                  </div>
-                )}
-
-                {/* Calendar Preview */}
-                {activeTab !== 'calendar' && (
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <h3 className="text-lg font-bold text-stone-900 mb-4">Ημερολόγιο</h3>
-                    <div className="text-stone-600 text-sm">
-                      <p>Ανοίξτε την καρτέλα Ημερολόγιο για να δείτε το πρόγραμμα φύλαξης.</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Quick Links */}
-                <div className="bg-sand rounded-lg p-6">
-                  <h3 className="text-lg font-bold text-stone-900 mb-3">Χρήσιμα</h3>
-                  <ul className="list-disc pl-4 space-y-2 text-sm text-stone-700">
-                    <li>Πατήστε «Αλλαγή» σε μια ημέρα για αίτημα ανταλλαγής.</li>
-                    <li>Τα μηνύματα ελέγχονται για τον τόνο τους πριν σταλούν.</li>
-                    <li>Πετρόλ: μπαμπάς. Κεραμιδί: μαμά.</li>
-                  </ul>
+              </ul>
+            )}
+            {activeTab === 'account' && (
+              <div className="space-y-4">
+                <div className="space-y-3 rounded-[2rem] bg-white p-5">
+                  <CourtReportExport caseId={caseId} />
+                  <button type="button" onClick={handleSignOut} className="w-full rounded-2xl border border-stone-300 px-4 py-3 font-bold">
+                    Αποσύνδεση
+                  </button>
                 </div>
+                {!isDemoMode && (
+                  <div className="space-y-3 rounded-[2rem] border border-red-200 bg-white p-5">
+                    <h2 className="font-bold">Διαγραφή λογαριασμού</h2>
+                    <p className="text-sm text-stone-600">
+                      Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα, τα έξοδα και τα αιτήματά σας. Το εγκεκριμένο
+                      πρόγραμμα φύλαξης παραμένει ως ιστορικό για τον άλλο γονέα.
+                    </p>
+                    <input
+                      type="text"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder='Πληκτρολογήστε "ΔΙΑΓΡΑΦΗ"'
+                      aria-label="Επιβεβαίωση διαγραφής"
+                      disabled={isDeleting}
+                      className="w-full rounded-2xl border border-stone-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={deleteConfirmText !== 'ΔΙΑΓΡΑΦΗ' || isDeleting}
+                      className="w-full rounded-2xl bg-red-600 px-4 py-3 font-bold text-white disabled:bg-stone-300"
+                    >
+                      {isDeleting ? 'Διαγραφή...' : 'Διαγραφή λογαριασμού'}
+                    </button>
+                    {deleteError && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{deleteError}</p>}
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </div>
 
-      {!isDemoMode && (
-        <div
-          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 ${
-            activeTab === 'account' ? '' : 'hidden md:block'
-          }`}
-        >
-          <div className="bg-white rounded-lg shadow p-6 border border-red-200 space-y-4">
-            <div>
-              <h3 className="text-lg font-bold text-stone-900">Διαγραφή λογαριασμού</h3>
-              <p className="text-sm text-stone-600 mt-1">
-                Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα, τα έξοδα και τα αιτήματά σας.
-                Το εγκεκριμένο πρόγραμμα φύλαξης παραμένει ως ιστορικό για τον άλλο γονέα.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder='Πληκτρολογήστε "ΔΙΑΓΡΑΦΗ"'
-                disabled={isDeleting}
-                className="flex-1 px-4 py-2.5 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-              <button
-                onClick={handleDeleteAccount}
-                disabled={deleteConfirmText !== 'ΔΙΑΓΡΑΦΗ' || isDeleting}
-                className="px-4 py-2.5 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 disabled:bg-stone-300 disabled:cursor-not-allowed transition"
-              >
-                {isDeleting ? 'Διαγραφή...' : 'Διαγραφή λογαριασμού'}
-              </button>
-            </div>
-            {deleteError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-                {deleteError}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Footer (μόνο υπολογιστής) */}
-      <div className="hidden md:block bg-white border-t border-stone-200 mt-16 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-stone-600 text-sm">
-          <p>Συνεπιμέλεια</p>
-        </div>
-      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
+        <ul className="mx-auto grid max-w-xl grid-cols-5">
+          {TABS.map((s) => {
+            const Icon = SECTION_ICONS[s];
+            const active = activeTab === s || (s === 'more' && isSub);
+            return (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(s)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex w-full flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${active ? 'text-brand-900' : 'text-stone-500'}`}
+                >
+                  <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? 'bg-sage-200' : ''}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  {SECTION_LABELS[s]}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </main>
   );
 }

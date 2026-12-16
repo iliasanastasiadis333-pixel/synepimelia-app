@@ -1,37 +1,36 @@
 @import "tailwindcss";
 
 /*
-  Παλέτα. brand = βαθύ μπλε (Γονιός Α), coral = κοραλλί (Γονιός Β), mint = επιβεβαιώσεις.
+  Παλέτα: ζεστό off-white φόντο, σκούρο navy (brand, Γονέας Α), απαλό sage green (sage, Γονέας Β).
 */
 @theme {
-  --color-paper: #fbfbfe;
-  --color-sand: #eef1fb;
-  --color-ink: #101532;
-  --color-mint: #3fd9b4;
+  --color-paper: #faf7f2;
+  --color-sand: #f1ede4;
+  --color-ink: #152238;
 
-  --color-brand-50: #eef3ff;
-  --color-brand-100: #dce6ff;
-  --color-brand-200: #bfd0ff;
-  --color-brand-300: #93adff;
-  --color-brand-400: #6384fa;
-  --color-brand-500: #4263ee;
-  --color-brand-600: #3049d3;
-  --color-brand-700: #2a3cab;
-  --color-brand-800: #243386;
-  --color-brand-900: #1b2660;
-  --color-brand-950: #0e1436;
+  --color-brand-50: #f0f3f8;
+  --color-brand-100: #e0e6f0;
+  --color-brand-200: #c2cde0;
+  --color-brand-300: #97a9c8;
+  --color-brand-400: #6580ab;
+  --color-brand-500: #43608f;
+  --color-brand-600: #2f4a75;
+  --color-brand-700: #243a5e;
+  --color-brand-800: #1c2e4c;
+  --color-brand-900: #16243d;
+  --color-brand-950: #0d1729;
 
-  --color-coral-50: #fff2ef;
-  --color-coral-100: #ffe2dc;
-  --color-coral-200: #ffc7bd;
-  --color-coral-300: #ffa192;
-  --color-coral-400: #ff7a68;
-  --color-coral-500: #f8604b;
-  --color-coral-600: #e0432f;
-  --color-coral-700: #bb3223;
-  --color-coral-800: #9a2c21;
-  --color-coral-900: #7f2a22;
-  --color-coral-950: #45110c;
+  --color-sage-50: #f3f7f1;
+  --color-sage-100: #e5eee2;
+  --color-sage-200: #cdddc8;
+  --color-sage-300: #b0c8aa;
+  --color-sage-400: #8fb089;
+  --color-sage-500: #74976f;
+  --color-sage-600: #5b7c58;
+  --color-sage-700: #486346;
+  --color-sage-800: #3a4f39;
+  --color-sage-900: #31422f;
+  --color-sage-950: #182317;
 }
 
 @theme inline {
@@ -74,7 +73,7 @@ body {
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-coral-500);
+    outline: 2px solid var(--color-sage-600);
     outline-offset: 2px;
   }
 }
@@ -91,29 +90,8 @@ body {
   }
 }
 
-@keyframes float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -12px;
-  }
-}
-
 .animate-drift {
   animation: drift 24s ease-in-out infinite alternate;
-}
-
-.animate-float {
-  animation: float 7s ease-in-out infinite;
-}
-
-/* Σκηνή με βάθος: γυρίζει ελαφρά ακολουθώντας το ποντίκι (--mx, --my από -0.5 ως 0.5) */
-.stage-3d {
-  transform-style: preserve-3d;
-  transform: rotateX(calc(var(--my, 0) * -10deg)) rotateY(calc(var(--mx, 0) * 16deg));
-  transition: transform 0.35s ease-out;
 }
 
 /* Σώμα κινητού με «πάχος» */
@@ -151,9 +129,5 @@ body {
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-
-  .stage-3d {
-    transform: none;
   }
 }

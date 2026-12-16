@@ -1,5 +1,6 @@
 'use client';
 
+import { SendHorizontal } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
@@ -17,11 +18,10 @@ interface ModalState {
   originalContent: string;
 }
 
-export function MessageForm({ caseId }: { caseId: string }) {
+export function MessageForm({ caseId, onSent }: { caseId: string; onSent: (content: string) => void }) {
   const [content, setContent] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
   const [successWarning, setSuccessWarning] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isDemoMode] = useState(() =>
@@ -55,62 +55,13 @@ export function MessageForm({ caseId }: { caseId: string }) {
     forceSend: boolean = false
   ) => {
     setError(null);
-    setSuccess(false);
     setSuccessWarning(null);
     setIsLoading(true);
 
     try {
       if (isDemoMode) {
-        // Demo mode: simulate tone analysis
-        const mockToneAnalysis: {
-          tone: 'neutral' | 'negative' | 'concerning';
-          score: number;
-          flags: string[];
-          suggested_alternative: string;
-        } = {
-          tone: 'neutral',
-          score: 0.3,
-          flags: [] as string[],
-          suggested_alternative: messageContent,
-        };
-
-        // Simulate harsh message detection
-        if (messageContent.toLowerCase().includes('ξέρω')) {
-          mockToneAnalysis.tone = 'negative';
-          mockToneAnalysis.score = 0.8;
-          mockToneAnalysis.flags = ['Επιθετικό ύφος', 'Αρνητικές λέξεις'];
-          mockToneAnalysis.suggested_alternative = 'Θα ήθελα να συζητήσουμε...';
-
-          if (!forceSend) {
-            setModal({
-              isOpen: true,
-              toneRejection: {
-                tone: mockToneAnalysis.tone as 'negative' | 'concerning',
-                score: mockToneAnalysis.score,
-                flags: mockToneAnalysis.flags,
-                suggested_alternative: mockToneAnalysis.suggested_alternative,
-                can_force_send: true,
-              },
-              originalContent: messageContent,
-            });
-            setIsLoading(false);
-            return;
-          }
-        }
-
-        // Success - simulate delayed response
-        await new Promise(r => setTimeout(r, 800));
+        onSent(messageContent.trim());
         setContent('');
-        setSuccess(true);
-
-        if (forceSend && mockToneAnalysis.tone !== 'neutral') {
-          setSuccessWarning(`Το μήνυμα αποθηκεύτηκε με flag "${mockToneAnalysis.tone}" - θα εμφανιστεί στο επίσημο ιστορικό.`);
-        }
-
-        setTimeout(() => {
-          setSuccess(false);
-          setSuccessWarning(null);
-        }, 5000);
         return;
       }
 
@@ -149,17 +100,14 @@ export function MessageForm({ caseId }: { caseId: string }) {
         return;
       }
 
+      onSent(messageContent.trim());
       setContent('');
-      setSuccess(true);
 
       if (data.force_sent) {
         setSuccessWarning(data.warning);
       }
 
-      setTimeout(() => {
-        setSuccess(false);
-        setSuccessWarning(null);
-      }, 5000);
+      setTimeout(() => setSuccessWarning(null), 5000);
     } catch (err) {
       setError('Σφάλμα δικτύου. Παρακαλώ προσπαθήστε ξανά.');
       console.error(err);
@@ -203,36 +151,27 @@ export function MessageForm({ caseId }: { caseId: string }) {
   };
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={handleSubmit} className="space-y-3">
+    <div className="space-y-2">
+      <form onSubmit={handleSubmit} className="flex items-end gap-2">
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="Γράψτε το μήνυμά σας εδώ..."
+          placeholder="Μήνυμα..."
+          aria-label="Μήνυμα"
           disabled={isLoading}
-          className="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-stone-50"
-          rows={4}
+          rows={1}
           maxLength={5000}
+          className="field-sizing-content max-h-32 min-h-12 flex-1 resize-none rounded-3xl border border-stone-300 bg-white px-5 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
-
-        <div className="flex justify-between items-center text-sm text-stone-500">
-          <span>{content.length}/5000</span>
-          <button
-            type="submit"
-            disabled={isLoading || !content.trim()}
-            className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:bg-stone-400 disabled:cursor-not-allowed transition"
-          >
-            {isLoading ? 'Ανάλυση...' : 'Αποστολή Μηνύματος'}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={isLoading || !content.trim()}
+          aria-label="Αποστολή"
+          className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-brand-800 text-white transition hover:bg-brand-700 disabled:bg-stone-300"
+        >
+          <SendHorizontal className="h-5 w-5" aria-hidden="true" />
+        </button>
       </form>
-
-      {/* Success message */}
-      {success && (
-        <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-800">
-          Το μήνυμα αποστάλθηκε με επιτυχία!
-        </div>
-      )}
 
       {/* Warning for force-sent messages */}
       {successWarning && (

@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { MessageForm } from '@/components/MessageForm';
+import { DEMO_MOM, demoMessages } from '@/lib/demo';
 import { supabase } from '@/lib/supabaseClient';
 
 type ChatMessage = {
@@ -81,6 +83,8 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
 
   const load = useCallback(async () => {
     if (isDemoMode) {
+      setMyId(DEMO_MOM);
+      setMessages(demoMessages());
       setLoading(false);
       return;
     }
@@ -107,90 +111,91 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
   useEffect(() => {
     load();
     // Ανανέωση κάθε 15 δευτερόλεπτα ώστε να εμφανίζονται και τα μηνύματα του άλλου γονιού.
+    if (isDemoMode) return;
     const interval = setInterval(load, 15000);
     return () => clearInterval(interval);
-  }, [load]);
+  }, [load, isDemoMode]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  if (isDemoMode) {
-    return (
-      <div className="p-4 rounded-xl bg-coral-50 text-coral-800 text-sm">
-        Στη δοκιμαστική λειτουργία δεν αποθηκεύονται μηνύματα.
-      </div>
-    );
-  }
+  // Στο demo το μήνυμα μένει μόνο στην οθόνη.
+  const handleSent = (content: string) => {
+    if (!isDemoMode) {
+      load();
+      return;
+    }
+    setMessages((list) => [
+      ...list,
+      { id: `demo-${list.length}`, content, sender_id: DEMO_MOM, created_at: new Date().toISOString(), flag_tone: false },
+    ]);
+  };
 
-  if (loading) {
-    return <p className="text-sm text-stone-500">Φόρτωση μηνυμάτων...</p>;
-  }
-
-  if (loadError) {
-    return (
-      <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-        Δεν φορτώθηκαν τα μηνύματα: {loadError}
-      </div>
-    );
-  }
-
-  const safetyBar = (
-    <>
-      {hasOtherParent && (
-        <div className="flex justify-end">
-          <button type="button" onClick={toggleBlock} className="text-xs text-stone-600 underline hover:text-red-700">
-            {blocked ? 'Άρση αποκλεισμού' : 'Αποκλεισμός άλλου γονέα'}
-          </button>
-        </div>
-      )}
-      {notice && <p className="text-sm text-stone-700 bg-stone-100 rounded-lg p-2">{notice}</p>}
-    </>
-  );
-
-  if (messages.length === 0) {
-    return (
-      <div className="space-y-2">
-        {safetyBar}
-        <p className="text-sm text-stone-500 text-center py-8">Δεν υπάρχουν μηνύματα ακόμη.</p>
-      </div>
-    );
-  }
+  const dayLabel = (iso: string) => {
+    const date = new Date(iso);
+    if (date.toDateString() === new Date().toDateString()) return 'Σήμερα';
+    return date.toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
 
   return (
-    <div className="space-y-2">
-    {safetyBar}
-    <div className="space-y-3 max-h-[55vh] md:max-h-[480px] overflow-y-auto p-3 bg-stone-50 rounded-xl">
-      {messages.map((m) => {
-        const mine = m.sender_id === myId;
-        return (
-          <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-            <div
-              className={`max-w-[80%] px-4 py-2 rounded-2xl text-sm shadow-sm ${
-                mine ? 'bg-brand-600 text-white rounded-br-sm' : 'bg-white text-stone-900 rounded-bl-sm'
-              }`}
-            >
-              <p className="whitespace-pre-wrap break-words">{m.content}</p>
-              <div className={`mt-1 text-[11px] ${mine ? 'text-brand-100' : 'text-stone-500'}`}>
-                {new Date(m.created_at).toLocaleString('el-GR', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-                {m.flag_tone ? ' · επισημάνθηκε ο τόνος' : ''}
-                {!mine && (
-                  <button type="button" onClick={() => reportMessage(m.id)} className="ml-2 underline hover:text-red-700">
+    <div className="flex h-[calc(100dvh-11rem)] flex-col">
+      <div className="flex items-center justify-between gap-3 pb-2">
+        <p className="text-sm font-semibold text-stone-500">Κοινό νήμα των δύο γονέων</p>
+        {hasOtherParent && (
+          <button type="button" onClick={toggleBlock} className="text-xs text-stone-500 underline hover:text-red-700">
+            {blocked ? 'Άρση αποκλεισμού' : 'Αποκλεισμός'}
+          </button>
+        )}
+      </div>
+      {notice && <p className="mb-2 rounded-2xl bg-sand p-2 text-sm">{notice}</p>}
+
+      <div className="flex-1 space-y-1.5 overflow-y-auto py-2">
+        {loading ? (
+          <p className="py-10 text-center text-sm text-stone-500">Φόρτωση μηνυμάτων...</p>
+        ) : loadError ? (
+          <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">Δεν φορτώθηκαν τα μηνύματα: {loadError}</p>
+        ) : messages.length === 0 ? (
+          <p className="py-10 text-center text-sm text-stone-500">Δεν υπάρχουν μηνύματα ακόμη. Γράψτε το πρώτο.</p>
+        ) : (
+          messages.map((m, i) => {
+            const mine = m.sender_id === myId;
+            const newDay = i === 0 || dayLabel(messages[i - 1].created_at) !== dayLabel(m.created_at);
+            return (
+              <Fragment key={m.id}>
+                {newDay && (
+                  <p className="mx-auto w-fit rounded-full bg-sand px-3 py-1 text-xs font-semibold text-stone-600 first-letter:uppercase">
+                    {dayLabel(m.created_at)}
+                  </p>
+                )}
+                <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                  <div
+                    className={`max-w-[82%] rounded-3xl px-4 py-2.5 ${
+                      mine ? 'rounded-br-md bg-brand-800 text-white' : 'rounded-bl-md bg-white shadow-sm'
+                    }`}
+                  >
+                    <p className="break-words whitespace-pre-wrap">{m.content}</p>
+                    <p className={`mt-0.5 text-right text-[11px] ${mine ? 'text-brand-200' : 'text-stone-500'}`}>
+                      {m.flag_tone ? 'επισημάνθηκε ο τόνος · ' : ''}
+                      {new Date(m.created_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                </div>
+                {!mine && !isDemoMode && (
+                  <button type="button" onClick={() => reportMessage(m.id)} className="ml-3 text-[11px] text-stone-400 underline hover:text-red-700">
                     Αναφορά
                   </button>
                 )}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-      <div ref={bottomRef} />
-    </div>
+              </Fragment>
+            );
+          })
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      <div className="pt-2">
+        <MessageForm caseId={caseId} onSent={handleSent} />
+      </div>
     </div>
   );
 }

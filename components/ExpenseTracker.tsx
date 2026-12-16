@@ -1,38 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { DEMO_MOM, isDemo } from '@/lib/demo';
+import { balance as computeBalance, CATEGORIES, euro, Expense, loadExpenses as fetchExpenses } from '@/lib/expenses';
 import { supabase } from '@/lib/supabaseClient';
 
-interface Expense {
-  id: string;
-  description: string;
-  amount: number;
-  category: string;
-  paid_by_id: string;
-  status: 'pending' | 'approved' | 'rejected';
-  created_at: string;
-  approved_by_id?: string;
-  notes?: string;
-}
-
-const CATEGORIES = {
-  Education: { label: 'Εκπαίδευση' },
-  Healthcare: { label: 'Υγεία' },
-  Activities: { label: 'Δραστηριότητες' },
-  Clothing: { label: 'Ένδυση' },
-  Food: { label: 'Τροφή' },
-  Other: { label: 'Άλλα' },
-};
-
 export function ExpenseTracker({ caseId }: { caseId: string }) {
-  const [isDemoMode] = useState(() =>
-    typeof window !== 'undefined' && localStorage.getItem('demo_mode') === 'true'
-  );
+  const [isDemoMode] = useState(isDemo);
 
   // Το id του συνδεδεμένου χρήστη (στη δοκιμαστική λειτουργία: η «Μαμά» του demo).
-  const [currentUserId, setCurrentUserId] = useState(() =>
-    isDemoMode ? '00000000-0000-0000-0000-000000000001' : ''
-  );
+  const [currentUserId, setCurrentUserId] = useState(() => (isDemoMode ? DEMO_MOM : ''));
 
   useEffect(() => {
     if (isDemoMode) return;
@@ -62,44 +39,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
   const loadExpenses = async () => {
     try {
       setIsLoading(true);
-
-      // Demo Mode: Use mock data
-      if (isDemoMode) {
-        setExpenses([
-          {
-            id: 'demo-1',
-            description: 'Σχολικά είδη και φροντιστήριο',
-            amount: 120.50,
-            category: 'Education',
-            paid_by_id: '00000000-0000-0000-0000-000000000002',
-            status: 'approved',
-            created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-            approved_by_id: '00000000-0000-0000-0000-000000000001',
-          },
-          {
-            id: 'demo-2',
-            description: 'Γιατρικές εξετάσεις',
-            amount: 85.00,
-            category: 'Healthcare',
-            paid_by_id: '00000000-0000-0000-0000-000000000001',
-            status: 'approved',
-            created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-            approved_by_id: '00000000-0000-0000-0000-000000000002',
-          },
-        ]);
-        setError(null);
-        setIsLoading(false);
-        return;
-      }
-
-      const { data, error: err } = await supabase
-        .from('expenses')
-        .select('*')
-        .eq('case_id', caseId)
-        .order('created_at', { ascending: false });
-
-      if (err) throw err;
-      setExpenses(data || []);
+      setExpenses(await fetchExpenses(caseId, isDemoMode));
     } catch (err) {
       console.error('Σφάλμα φόρτωσης εξόδων:', err);
       setError('Αποτυχία φόρτωσης εξόδων');
@@ -108,28 +48,17 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
     }
   };
 
-  // Υπολογισμός υπολοίπου: τα εγκεκριμένα έξοδα μοιράζονται στη μέση.
-  const calculateBalance = () => {
-    let mine = 0;
-    let other = 0;
-
-    expenses.forEach((exp) => {
-      if (exp.status !== 'approved') return;
-      if (exp.paid_by_id === currentUserId) mine += Number(exp.amount);
-      else other += Number(exp.amount);
-    });
-
-    const difference = (mine - other) / 2;
-    return {
-      mine,
-      other,
-      amount: Math.abs(difference),
-      label:
-        difference > 0 ? 'Σας οφείλει ο άλλος γονέας' : difference < 0 ? 'Οφείλετε στον άλλο γονέα' : 'Δεν υπάρχει οφειλή',
-    };
-  };
-
-  const balance = calculateBalance();
+  const balance = computeBalance(expenses, currentUserId);
+  const total = balance.mine + balance.other;
+  const myShare = total ? (balance.mine / total) * 100 : 50;
+  const byCategory = Object.entries(CATEGORIES)
+    .map(([key, c]) => ({
+      ...c,
+      key,
+      sum: expenses.filter((e) => e.category === key && e.status === 'approved').reduce((n, e) => n + e.amount, 0),
+    }))
+    .filter((c) => c.sum > 0)
+    .sort((a, b) => b.sum - a.sum);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,43 +167,59 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Balance Widget */}
-      <div className="bg-brand-800 rounded-2xl shadow-lg p-6 text-white">
-        <div className="flex justify-between items-start mb-4">
-          <div>
-            <p className="text-sm opacity-90 mb-1">Υπόλοιπο</p>
-            <p className="text-3xl font-bold">€{balance.amount.toFixed(2)}</p>
-            <p className="text-sm opacity-75 mt-2">{balance.label}</p>
-            <p className="text-xs opacity-60">Με τα έξοδα μοιρασμένα στη μέση</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs opacity-75">Πληρώσατε: €{balance.mine.toFixed(2)}</p>
-            <p className="text-xs opacity-75">Ο άλλος γονέας: €{balance.other.toFixed(2)}</p>
-          </div>
+    <div className="space-y-4">
+      <div className="rounded-[2rem] bg-brand-800 p-6 text-white">
+        <p className="text-sm font-semibold text-brand-200">{balance.label}</p>
+        <p className="mt-1 text-4xl font-extrabold">{euro(balance.amount)}</p>
+        <div className="mt-5 flex h-3 gap-1 overflow-hidden rounded-full" aria-hidden="true">
+          <span className="rounded-full bg-white" style={{ width: `${myShare}%` }} />
+          <span className="flex-1 rounded-full bg-sage-300" />
         </div>
+        <div className="mt-3 flex justify-between gap-3 text-sm">
+          <span>
+            <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-white" />
+            Πληρώσατε <strong>{euro(balance.mine)}</strong>
+          </span>
+          <span>
+            <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-sage-300" />
+            Άλλος <strong>{euro(balance.other)}</strong>
+          </span>
+        </div>
+        <p className="mt-3 text-xs text-brand-200">Τα εγκεκριμένα έξοδα μοιράζονται στη μέση.</p>
       </div>
 
-      {/* Error Message */}
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-          {error}
+      {byCategory.length > 0 && (
+        <div className="space-y-3 rounded-[2rem] bg-white p-5">
+          <h3 className="font-bold">Πού πήγαν</h3>
+          {byCategory.map((c) => (
+            <div key={c.key}>
+              <div className="flex justify-between text-sm">
+                <span className="font-semibold">{c.label}</span>
+                <span>{euro(c.sum)}</span>
+              </div>
+              <div className="mt-1 h-2 rounded-full bg-sand">
+                <div className="h-2 rounded-full bg-sage-500" style={{ width: `${(c.sum / byCategory[0].sum) * 100}%` }} />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Add Expense Button */}
+      {error && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+
       {!showForm && (
         <button
+          type="button"
           onClick={() => setShowForm(true)}
-          className="w-full px-4 py-3 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 transition"
+          className="w-full rounded-2xl bg-brand-800 px-4 py-3.5 font-bold text-white hover:bg-brand-700"
         >
-          + Προσθήκη Εξόδου
+          + Προσθήκη εξόδου
         </button>
       )}
 
       {/* Add Expense Form */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="space-y-4 p-4 bg-stone-50 rounded-lg border border-stone-200">
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-[2rem] bg-white p-5">
           <div>
             <label className="block text-sm font-medium text-stone-700 mb-2">Περιγραφή</label>
             <input
@@ -282,7 +227,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
               value={newExpense.description}
               onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
               placeholder="π.χ. Σχολικά είδη"
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 border border-stone-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -294,7 +239,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
               value={newExpense.amount}
               onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
               placeholder="0.00"
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 border border-stone-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -303,7 +248,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
             <select
               value={newExpense.category}
               onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2 border border-stone-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {Object.entries(CATEGORIES).map(([key, value]) => (
                 <option key={key} value={key}>
@@ -317,7 +262,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-stone-400 transition"
+              className="flex-1 px-4 py-2 bg-brand-800 font-bold text-white rounded-2xl hover:bg-brand-700 disabled:bg-stone-400 transition"
             >
               {isSubmitting ? 'Αποθήκευση...' : 'Αποθήκευση'}
             </button>
@@ -327,7 +272,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
                 setShowForm(false);
                 setNewExpense({ description: '', amount: '', category: 'Other' });
               }}
-              className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50 transition"
+              className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 rounded-2xl hover:bg-stone-50 transition"
             >
               Ακύρωση
             </button>
@@ -335,57 +280,58 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
         </form>
       )}
 
-      {/* Expenses List */}
       <div className="space-y-3">
-        <h3 className="font-bold text-stone-900">Ιστορικό εξόδων</h3>
+        <h3 className="px-1 font-bold">Ιστορικό</h3>
 
         {isLoading ? (
-          <div className="text-center py-8 text-stone-500">Φόρτωση...</div>
+          <p className="py-8 text-center text-stone-500">Φόρτωση...</p>
         ) : expenses.length === 0 ? (
-          <div className="text-center py-8 text-stone-500">Δεν υπάρχουν έξοδα ακόμα</div>
+          <p className="py-8 text-center text-stone-500">Δεν υπάρχουν έξοδα ακόμη</p>
         ) : (
-          expenses.map((expense) => (
-            <div key={expense.id} className="p-4 bg-white border border-stone-200 rounded-lg hover:shadow-md transition">
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <p className="font-semibold text-stone-900">{expense.description}</p>
-                  <p className="text-xs text-stone-600">
-                    {new Date(expense.created_at).toLocaleDateString('el-GR')}
-                  </p>
+          expenses.map((expense) => {
+            const Icon = (CATEGORIES[expense.category] ?? CATEGORIES.Other).Icon;
+            return (
+              <div key={expense.id} className="rounded-3xl bg-white p-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-2xl bg-sand">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{expense.description}</span>
+                    <span className="block text-xs text-stone-500">
+                      {expense.paid_by_id === currentUserId ? 'Εσείς' : 'Άλλος γονέας'} ·{' '}
+                      {new Date(expense.created_at).toLocaleDateString('el-GR')}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block font-extrabold">{euro(expense.amount)}</span>
+                    <span
+                      className={`text-xs font-semibold ${
+                        expense.status === 'approved'
+                          ? 'text-sage-700'
+                          : expense.status === 'rejected'
+                            ? 'text-red-700'
+                            : 'text-amber-700'
+                      }`}
+                    >
+                      {expense.status === 'approved' ? 'Εγκρίθηκε' : expense.status === 'rejected' ? 'Απορρίφθηκε' : 'Εκκρεμεί'}
+                    </span>
+                  </span>
                 </div>
-                <p className="text-lg font-bold text-stone-900">€{expense.amount.toFixed(2)}</p>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <span className={`px-2 py-1 rounded text-xs font-medium ${
-                  expense.status === 'approved' ? 'bg-green-100 text-green-800' :
-                  expense.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                  'bg-yellow-100 text-yellow-800'
-                }`}>
-                  {expense.status === 'approved' ? 'Εγκρίθηκε' :
-                   expense.status === 'rejected' ? 'Απορρίφθηκε' :
-                   'Εκκρεμεί'}
-                </span>
 
                 {expense.status === 'pending' && expense.paid_by_id !== currentUserId && (
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleApprove(expense.id)}
-                      className="px-3 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200 transition"
-                    >
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" onClick={() => handleApprove(expense.id)} className="flex-1 rounded-xl bg-brand-800 py-2 text-sm font-bold text-white">
                       Έγκριση
                     </button>
-                    <button
-                      onClick={() => handleReject(expense.id)}
-                      className="px-3 py-1 bg-red-100 text-red-700 text-xs rounded hover:bg-red-200 transition"
-                    >
+                    <button type="button" onClick={() => handleReject(expense.id)} className="flex-1 rounded-xl border border-stone-300 py-2 text-sm font-bold">
                       Απόρριψη
                     </button>
                   </div>
                 )}
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

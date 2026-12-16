@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Commissioner } from "next/font/google";
 import "./globals.css";
 import { NativeAuthListener } from "@/components/NativeAuthListener";
 
 // Μοντέρνα γραμματοσειρά με σωστά ελληνικά, για τίτλους και κείμενο.
-const manrope = Manrope({
+const commissioner = Commissioner({
   variable: "--font-body",
   subsets: ["latin", "greek"],
 });
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="el"
       data-scroll-behavior="smooth"
-      className={`${manrope.variable} h-full antialiased`}
+      className={`${commissioner.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <NativeAuthListener />

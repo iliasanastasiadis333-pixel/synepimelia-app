@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
+import { PLAY_URL } from './PlayButton';
 
-// Διάφανη πάνω στη φωτογραφία, λευκή μόλις αρχίσει το scroll.
+// Διάφανη πάνω στη φωτογραφία, ανοιχτόχρωμη μόλις αρχίσει το scroll.
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
 
@@ -20,7 +20,7 @@ export function SiteHeader() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
-        scrolled ? 'bg-white/95 shadow-[0_8px_30px_-18px_rgb(14_20_54/0.45)] backdrop-blur' : 'bg-transparent'
+        scrolled ? 'bg-paper/95 shadow-[0_8px_30px_-18px_rgb(21_34_56/0.45)] backdrop-blur' : 'bg-transparent'
       }`}
     >
       <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -28,6 +28,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-1 sm:gap-6">
           {[
             ['#leitourgies', 'Λειτουργίες'],
+            ['#pos', 'Πώς ξεκινάτε'],
             ['#dedomena', 'Ασφάλεια'],
             ['#erotiseis', 'Ερωτήσεις'],
           ].map(([href, label]) => (
@@ -35,15 +36,14 @@ export function SiteHeader() {
               {label}
             </a>
           ))}
-          <Link href="/login" className={`px-1 py-2 text-sm font-bold whitespace-nowrap sm:px-2 ${link}`}>
-            Σύνδεση
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-full bg-coral-500 px-3.5 py-2 text-sm font-bold text-white transition hover:bg-coral-600 sm:px-5"
+          <a
+            href={PLAY_URL}
+            className={`rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition ${
+              scrolled ? 'bg-brand-800 text-white hover:bg-brand-700' : 'bg-white text-brand-900'
+            }`}
           >
-            Εγγραφή
-          </Link>
+            Λήψη
+          </a>
         </div>
       </nav>
     </header>

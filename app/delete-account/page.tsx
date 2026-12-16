@@ -19,10 +19,10 @@ export default function DeleteAccountPage() {
         </p>
 
         <section className="space-y-4 text-stone-700 mb-8">
-          <h2 className="text-xl font-semibold text-stone-900">Από την εφαρμογή ή το site</h2>
+          <h2 className="text-xl font-semibold text-stone-900">Από την εφαρμογή</h2>
           <ol className="list-decimal list-inside space-y-2">
-            <li>Συνδεθείτε στον λογαριασμό σας.</li>
-            <li>Ανοίξτε το μενού της εφαρμογής και επιλέξτε «Λογαριασμός». Στο κάτω μέρος βρίσκεται η ενότητα «Διαγραφή λογαριασμού».</li>
+            <li>Ανοίξτε την εφαρμογή και συνδεθείτε στον λογαριασμό σας.</li>
+            <li>Πατήστε «Περισσότερα» και μετά «Λογαριασμός».</li>
             <li>Πληκτρολογήστε «ΔΙΑΓΡΑΦΗ» και πατήστε «Διαγραφή λογαριασμού».</li>
           </ol>
         </section>
