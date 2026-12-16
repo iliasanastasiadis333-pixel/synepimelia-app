@@ -1,16 +1,23 @@
 'use client';
 
-import { ArrowLeftRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
+import { SkeletonList } from '@/components/ui/Loading';
+import { Notice } from '@/components/ui/Notice';
+import { Sheet } from '@/components/ui/Sheet';
+import { Surface } from '@/components/ui/Surface';
 import { authHeaders } from '@/lib/authHeaders';
-import { Custody, custodyParent, dateKey, EMPTY_CUSTODY, loadCustody, parentLabel, parentTone } from '@/lib/custody';
+import { Custody, custodyParent, dateKey, EMPTY_CUSTODY, loadCustody, parentLabel, parentPhrase, parentTone } from '@/lib/custody';
+import { longDay } from '@/lib/dates';
 import { isDemo } from '@/lib/demo';
+import { greekError } from '@/lib/errors';
 
 const DAY_NAMES = ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'];
 const DAY_SHORT = ['Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σά', 'Κυ'];
-const card = 'rounded-[2rem] bg-white shadow-[0_18px_40px_-28px_rgb(21_34_56/0.5)]';
 
-export function CustodyCalendar({ caseId }: { caseId: string }) {
+export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwapSent?: () => void }) {
   const [isDemoMode] = useState(isDemo);
   const [month, setMonth] = useState(new Date());
   const [custody, setCustody] = useState<Custody>(EMPTY_CUSTODY);
@@ -58,7 +65,7 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
       setDraft(null);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Αποτυχία αποθήκευσης');
+      setError(greekError(err, 'Αποτυχία αποθήκευσης'));
     } finally {
       setBusy(false);
     }
@@ -79,8 +86,9 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
         if (!response.ok) throw new Error(data.error);
       }
       setNotice('Το αίτημα ανταλλαγής στάλθηκε.');
+      onSwapSent?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Αποτυχία αποστολής αιτήματος');
+      setError(greekError(err, 'Αποτυχία αποστολής αιτήματος'));
     } finally {
       setSwapDate(null);
       setBusy(false);
@@ -89,38 +97,28 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
 
   return (
     <div className="space-y-4">
-      {error && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      {notice && <p className="rounded-2xl bg-sage-100 p-3 text-sm font-semibold text-sage-900">{notice}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="success">{notice}</Notice>}
 
-      <div className={`${card} p-4`}>
-        <div className="flex items-center justify-between">
-          <button type="button" onClick={() => setMonth(new Date(year, m - 1))} aria-label="Προηγούμενος μήνας" className="flex h-10 w-10 items-center justify-center rounded-full bg-sand">
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <h2 className="text-lg font-extrabold first-letter:uppercase">
-            {month.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}
-          </h2>
-          <button type="button" onClick={() => setMonth(new Date(year, m + 1))} aria-label="Επόμενος μήνας" className="flex h-10 w-10 items-center justify-center rounded-full bg-sand">
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {hasSchedule && (
-          <div className="mt-4 flex justify-center gap-3">
-            {parents.map((p) => (
-              <span key={p.id} className={`rounded-full px-4 py-1.5 text-sm font-bold ${parentTone(custody, p.id)}`}>
-                {parentLabel(custody, p.id)}
-              </span>
-            ))}
+      {loading ? (
+        <SkeletonList rows={4} />
+      ) : (
+        <Surface className="p-3">
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={() => setMonth(new Date(year, m - 1))} aria-label="Προηγούμενος μήνας" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <h2 className="text-[17px] font-bold first-letter:uppercase">{month.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}</h2>
+            <button type="button" onClick={() => setMonth(new Date(year, m + 1))} aria-label="Επόμενος μήνας" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
-        )}
 
-        {loading ? (
-          <p className="py-10 text-center text-stone-500">Φόρτωση ημερολογίου...</p>
-        ) : (
-          <div className="mt-4 grid grid-cols-7 gap-1.5">
+          <div className="mt-2 grid grid-cols-7 gap-1.5">
             {DAY_SHORT.map((d) => (
-              <span key={d} className="text-center text-xs font-bold text-stone-500">{d}</span>
+              <span key={d} className="text-center text-xs text-muted">
+                {d}
+              </span>
             ))}
             {Array.from({ length: blanks }, (_, i) => (
               <span key={`blank-${i}`} />
@@ -136,55 +134,60 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
                     setSelected(d);
                     setNotice('');
                   }}
-                  aria-label={`${d.toLocaleDateString('el-GR')}${parent ? `, ${parentLabel(custody, parent)}` : ''}`}
+                  aria-label={`${d.toLocaleDateString('el-GR')}${parent ? `, ${parentLabel(custody, parent)}` : ''}${isSwapped(d) ? ', ανταλλαγή' : ''}`}
                   aria-pressed={active}
-                  className={`relative flex aspect-square items-center justify-center rounded-xl text-sm font-bold ${
-                    parent ? parentTone(custody, parent) : 'bg-sand text-stone-700'
-                  } ${d < today ? 'opacity-40' : ''} ${active ? 'ring-2 ring-ink ring-offset-2' : ''}`}
+                  className={`relative flex aspect-square items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
+                    parent ? parentTone(custody, parent) : 'bg-sand text-ink'
+                  } ${d < today ? 'opacity-55' : ''} ${active ? 'ring-2 ring-ink ring-offset-2' : ''}`}
                 >
                   {d.getDate()}
-                  {isSwapped(d) && <ArrowLeftRight className="absolute right-0.5 bottom-0.5 h-3 w-3" aria-label="Ανταλλαγή" />}
+                  {isSwapped(d) && <ArrowLeftRight className="absolute right-0.5 bottom-0.5 h-3 w-3" aria-hidden="true" />}
                 </button>
               );
             })}
           </div>
-        )}
-      </div>
 
-      <div className={`${card} p-5`}>
-        <p className="text-sm font-semibold text-stone-500 first-letter:uppercase">
-          {selected.toLocaleDateString('el-GR', { weekday: 'long', day: 'numeric', month: 'long' })}
-        </p>
-        <p className="mt-1 text-xl font-extrabold">
-          {selectedParent ? `Με: ${parentLabel(custody, selectedParent)}` : 'Δεν έχει οριστεί πρόγραμμα'}
-        </p>
-        {hasSchedule && selected >= today && (
-          <button
-            type="button"
-            onClick={() => setSwapDate('')}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-800 px-4 py-3 font-bold text-white"
-          >
-            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-            Ζητήστε ανταλλαγή
-          </button>
-        )}
-      </div>
-
-      {!loading && parents.length === 1 && (
-        <p className="px-1 text-sm text-stone-600">Το πρόγραμμα ορίζεται μόλις συνδεθεί ο δεύτερος γονέας.</p>
+          {hasSchedule && (
+            <div className="mt-3 flex justify-center gap-5 border-t border-line pt-3 text-sm">
+              {parents.map((p) => (
+                <span key={p.id} className="flex items-center gap-2">
+                  <span className={`h-3 w-3 rounded ${parentTone(custody, p.id)}`} aria-hidden="true" />
+                  {parentLabel(custody, p.id)}
+                </span>
+              ))}
+            </div>
+          )}
+        </Surface>
       )}
+
+      {!loading && (
+        <Surface className="p-4">
+          <p className="text-xs font-semibold text-muted first-letter:uppercase">{longDay(selected)}</p>
+          <p className="mt-0.5 text-[22px] leading-7 font-bold">
+            {selectedParent ? `Με ${parentPhrase(custody, selectedParent, 'object')}` : 'Χωρίς πρόγραμμα'}
+          </p>
+          {hasSchedule && selected >= today && (
+            <Button block className="mt-4" onClick={() => setSwapDate('')}>
+              <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+              Ζητήστε ανταλλαγή
+            </Button>
+          )}
+        </Surface>
+      )}
+
+      {!loading && parents.length === 1 && <Notice>Το πρόγραμμα ορίζεται μόλις συνδεθεί ο δεύτερος γονέας.</Notice>}
       {!loading && !draft && parents.length === 2 && (
-        <button type="button" onClick={() => setDraft({ ...schedule })} className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 font-bold">
+        <Button variant="secondary" block onClick={() => setDraft({ ...schedule })}>
           {hasSchedule ? 'Αλλαγή εβδομαδιαίου προγράμματος' : 'Ορίστε το εβδομαδιαίο πρόγραμμα'}
-        </button>
+        </Button>
       )}
 
       {draft && (
-        <div className={`${card} space-y-3 p-5`}>
-          <p className="font-bold">Ποιος έχει το παιδί κάθε ημέρα της εβδομάδας;</p>
+        <Surface className="space-y-3 p-4">
+          <p className="font-semibold">Ποιος έχει το παιδί κάθε ημέρα της εβδομάδας;</p>
           {DAY_NAMES.map((name, day) => (
             <div key={name} className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold">{name}</span>
+              <span className="text-sm">{name}</span>
               <div className="flex gap-1.5">
                 {parents.map((p) => (
                   <button
@@ -192,8 +195,8 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
                     type="button"
                     onClick={() => setDraft({ ...draft, [day]: p.id })}
                     aria-pressed={draft[day] === p.id}
-                    className={`min-w-20 rounded-full px-3 py-1.5 text-sm font-bold ${
-                      draft[day] === p.id ? parentTone(custody, p.id) : 'bg-sand text-stone-600'
+                    className={`min-h-10 min-w-20 rounded-lg px-3 text-sm font-semibold ${
+                      draft[day] === p.id ? parentTone(custody, p.id) : 'bg-sand text-muted'
                     }`}
                   >
                     {parentLabel(custody, p.id)}
@@ -203,38 +206,31 @@ export function CustodyCalendar({ caseId }: { caseId: string }) {
             </div>
           ))}
           <div className="flex gap-2 pt-2">
-            <button type="button" onClick={saveSchedule} disabled={busy || DAY_NAMES.some((_, day) => !draft[day])} className="flex-1 rounded-2xl bg-brand-800 px-4 py-3 font-bold text-white disabled:bg-stone-400">
-              {busy ? 'Αποθήκευση...' : 'Αποθήκευση'}
-            </button>
-            <button type="button" onClick={() => setDraft(null)} className="flex-1 rounded-2xl border border-stone-300 px-4 py-3 font-bold">
+            <Button variant="secondary" className="flex-1" onClick={() => setDraft(null)}>
               Ακύρωση
-            </button>
+            </Button>
+            <Button className="flex-1" onClick={saveSchedule} disabled={busy || DAY_NAMES.some((_, day) => !draft[day])}>
+              {busy ? 'Αποθήκευση...' : 'Αποθήκευση'}
+            </Button>
           </div>
-        </div>
+        </Surface>
       )}
 
-      {swapDate !== null && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand-950/50 sm:items-center sm:p-4">
-          <div className="w-full max-w-md space-y-4 rounded-t-[2rem] bg-white p-6 sm:rounded-[2rem]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold">Αίτημα ανταλλαγής</h2>
-              <button type="button" onClick={() => setSwapDate(null)} aria-label="Κλείσιμο">
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="rounded-2xl bg-sand p-3 text-sm">
-              Δίνω την ημέρα <strong>{selected.toLocaleDateString('el-GR')}</strong>
-            </p>
-            <label className="block text-sm font-semibold">
-              Ημέρα που θέλω στη θέση της
-              <input type="date" value={swapDate} min={dateKey(today)} onChange={(e) => setSwapDate(e.target.value)} className="mt-2 w-full rounded-2xl border border-stone-300 px-4 py-3" />
-            </label>
-            <button type="button" onClick={sendSwap} disabled={busy || !swapDate} className="w-full rounded-2xl bg-brand-800 px-4 py-3 font-bold text-white disabled:bg-stone-400">
-              {busy ? 'Αποστολή...' : 'Αποστολή αιτήματος'}
-            </button>
-          </div>
-        </div>
-      )}
+      <Sheet open={swapDate !== null} title="Αίτημα ανταλλαγής" onClose={() => setSwapDate(null)}>
+        <p className="rounded-xl bg-sand px-4 py-3 text-sm">
+          Δίνω την ημέρα <strong>{selected.toLocaleDateString('el-GR')}</strong>
+        </p>
+        <TextField
+          label="Ημέρα που θέλω στη θέση της"
+          type="date"
+          value={swapDate ?? ''}
+          min={dateKey(today)}
+          onChange={(e) => setSwapDate(e.target.value)}
+        />
+        <Button block onClick={sendSwap} disabled={busy || !swapDate}>
+          {busy ? 'Αποστολή...' : 'Αποστολή αιτήματος'}
+        </Button>
+      </Sheet>
     </div>
   );
 }

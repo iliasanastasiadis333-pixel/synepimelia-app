@@ -1,36 +1,27 @@
-'use client';
-
 import Link from 'next/link';
-import { Logo } from '@/components/Logo';
+import { LegalLayout } from '@/components/LegalLayout';
+
+const CONTENTS = [
+  "Συμμόρφωση GDPR",
+  "1. Ποια Δεδομένα Συλλέγουμε",
+  "2. Νομική Βάση Επεξεργασίας",
+  "3. Προστασία Δεδομένων",
+  "4. Κοινοποίηση Δεδομένων",
+  "5. Προστασία Ανηλίκων",
+  "6. Δικαιώματα Χρήστη (GDPR)",
+  "7. Χρόνοι Διατήρησης Δεδομένων",
+  "8. Αξιωματούχος Προστασίας Δεδομένων (DPO)",
+  "9. Κατάθεση Παραπόνου",
+  "10. Ενημερώσεις Πολιτικής",
+];
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-paper">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-white border-b border-stone-200">
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <Logo />
-          <div className="flex gap-4">
-            <Link href="/terms" className="text-stone-600 hover:text-stone-900 text-sm font-medium">
-              Όροι Χρήσης
-            </Link>
-            <Link href="/privacy" className="text-brand-600 hover:text-brand-700 text-sm font-medium">
-              Απόρρητο
-            </Link>
-          </div>
-        </nav>
-      </header>
-
-      {/* Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <h1 className="text-4xl font-bold text-stone-900 mb-2">Πολιτική Απορρήτου & GDPR</h1>
-        <p className="text-stone-600 text-sm mb-8">Ημερομηνία τελευταίας ενημέρωσης: 27 Οκτωβρίου 2026</p>
-
-        <div className="prose prose-lg max-w-none text-stone-700 space-y-8">
+    <LegalLayout current="/privacy" title="Πολιτική Απορρήτου & GDPR" updated="27 Οκτωβρίου 2026" contents={CONTENTS}>
           {/* GDPR Compliance */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">Συμμόρφωση GDPR</h2>
-            <p className="mb-4">
+            <h2 id="s1">Συμμόρφωση GDPR</h2>
+            <p>
               Η εφαρμογή "Συνεπιμέλεια" τηρεί πλήρως τον Κανονισμό (ΕΕ) 2016/679 (GDPR) και τις σχετικές ελληνικές νομοθεσίες
               προστασίας δεδομένων προσωπικού χαρακτήρα.
             </p>
@@ -38,26 +29,26 @@ export default function PrivacyPage() {
 
           {/* What We Collect */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">1. Ποια Δεδομένα Συλλέγουμε</h2>
-            <div className="space-y-4">
+            <h2 id="s2">1. Ποια Δεδομένα Συλλέγουμε</h2>
+            <div>
               <div>
-                <h3 className="text-lg font-semibold text-stone-900 mb-2">Δεδομένα Λογαριασμού</h3>
-                <ul className="list-disc list-inside space-y-1 text-stone-600">
+                <h3>Δεδομένα Λογαριασμού</h3>
+                <ul>
                   <li>Email διεύθυνση</li>
                   <li>Κωδικός πρόσβασης (κρυπτογραφημένος)</li>
                   <li>Ονοματεπώνυμο και ρόλος (μητέρα/πατέρας)</li>
                 </ul>
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-stone-900 mb-2">Δεδομένα Παιδιού</h3>
-                <ul className="list-disc list-inside space-y-1 text-stone-600">
+                <h3>Δεδομένα Παιδιού</h3>
+                <ul>
                   <li>Όνομα παιδιού και ημερομηνία γέννησης (δίνονται κατά τη δημιουργία της υπόθεσης)</li>
                   <li>Μόνο αν τα αποθηκεύσετε στο «Φάκελο παιδιού» και δώσετε ρητή συγκατάθεση: ΑΜΚΑ, ΑΦΜ, αριθμός ταυτότητας/διαβατηρίου, ομάδα αίματος</li>
                 </ul>
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-stone-900 mb-2">Δεδομένα Συνεπιμέλειας</h3>
-                <ul className="list-disc list-inside space-y-1 text-stone-600">
+                <h3>Δεδομένα Συνεπιμέλειας</h3>
+                <ul>
                   <li>Ημερολόγιο φύλαξης και ανταλλαγές</li>
                   <li>Αιτήματα ανταλλαγής και απαντήσεις</li>
                   <li>Μηνύματα επικοινωνίας μεταξύ γονέων</li>
@@ -65,8 +56,8 @@ export default function PrivacyPage() {
                 </ul>
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-stone-900 mb-2">Δεδομένα Εξόδων</h3>
-                <ul className="list-disc list-inside space-y-1 text-stone-600">
+                <h3>Δεδομένα Εξόδων</h3>
+                <ul>
                   <li>Κοινά έξοδα παιδιού και κατηγορίες</li>
                   <li>Ποσά και ημερομηνίες συναλλαγών</li>
                   <li>Σχόλια</li>
@@ -77,11 +68,11 @@ export default function PrivacyPage() {
 
           {/* Legal Basis */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">2. Νομική Βάση Επεξεργασίας</h2>
-            <p className="mb-4">
+            <h2 id="s3">2. Νομική Βάση Επεξεργασίας</h2>
+            <p>
               Επεξεργαζόμαστε τα δεδομένα με βάση:
             </p>
-            <ul className="list-disc list-inside space-y-2 mb-4">
+            <ul>
               <li><strong>Συγκατάθεση:</strong> Για την αποθήκευση και διαχείριση δεδομένων συνεπιμέλειας</li>
               <li><strong>Νομικές Υποχρεώσεις:</strong> Για την τήρηση αρχείων κατά τις διατάξεις οικογενειακού δικαίου</li>
               <li><strong>Συμφέρον Ανηλίκου:</strong> Για τη προστασία των δικαιωμάτων του παιδιού</li>
@@ -90,10 +81,10 @@ export default function PrivacyPage() {
 
           {/* Data Protection */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">3. Προστασία Δεδομένων</h2>
-            <div className="bg-green-50 border-l-4 border-green-600 p-6 mb-4">
-              <p className="font-semibold text-green-900 mb-3">Μέτρα ασφαλείας που λαμβάνουμε:</p>
-              <ul className="list-disc list-inside space-y-2 text-green-800 text-sm">
+            <h2 id="s4">3. Προστασία Δεδομένων</h2>
+            <div className="callout">
+              <p>Μέτρα ασφαλείας που λαμβάνουμε:</p>
+              <ul>
                 <li><strong>Κρυπτογράφηση TLS/SSL:</strong> Για όλες τις μεταφορές δεδομένων</li>
                 <li><strong>Κρυπτογράφηση αποθήκευσης:</strong> Τα δεδομένα είναι κρυπτογραφημένα στη βάση δεδομένων</li>
                 <li><strong>Row Level Security (RLS):</strong> Κάθε γονέας βλέπει μόνο τα δεδομένα της υπόθεσής του</li>
@@ -108,11 +99,11 @@ export default function PrivacyPage() {
 
           {/* Data Sharing */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">4. Κοινοποίηση Δεδομένων</h2>
-            <p className="mb-4">
+            <h2 id="s5">4. Κοινοποίηση Δεδομένων</h2>
+            <p>
               Τα δεδομένα σας κοινοποιούνται μόνο:
             </p>
-            <ul className="list-disc list-inside space-y-2 mb-4">
+            <ul>
               <li>
                 <strong>Στον άλλο γονέα/κηδεμόνα:</strong> Που είναι εγγεγραμμένος στην ίδια υπόθεση
                 (ημερολόγιο, μηνύματα, έξοδα)
@@ -131,11 +122,11 @@ export default function PrivacyPage() {
 
           {/* Children Protection */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">5. Προστασία Ανηλίκων</h2>
-            <p className="mb-4">
+            <h2 id="s6">5. Προστασία Ανηλίκων</h2>
+            <p>
               Τα δεδομένα των ανηλίκων (παιδιών) χαίρουν ιδιαίτερης προστασίας:
             </p>
-            <ul className="list-disc list-inside space-y-2 mb-4">
+            <ul>
               <li>Τα δεδομένα του παιδιού είναι προσβάσιμα μόνο στους γονείς/κηδεμόνες</li>
               <li>Δεν επιτρέπεται χρήση παιδικών δεδομένων για άλλες δραστηριότητες</li>
               <li>Τα ευαίσθητα στοιχεία του παιδιού (ΑΜΚΑ, ΑΦΜ, ταυτότητα, ομάδα αίματος) αποθηκεύονται μόνο με ρητή συγκατάθεση, και μπορείτε να τα διαγράψετε όποτε θέλετε</li>
@@ -145,43 +136,43 @@ export default function PrivacyPage() {
 
           {/* User Rights */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">6. Δικαιώματα Χρήστη (GDPR)</h2>
-            <p className="mb-4">
+            <h2 id="s7">6. Δικαιώματα Χρήστη (GDPR)</h2>
+            <p>
               Έχετε το δικαίωμα να:
             </p>
-            <div className="space-y-3">
+            <div>
               <div>
-                <h3 className="font-semibold text-stone-900">Πρόσβαση (Art. 15)</h3>
-                <p className="text-sm text-stone-600">Ζητήστε αντίγραφο όλων των δεδομένων που έχουμε για εσάς</p>
+                <h3>Πρόσβαση (Art. 15)</h3>
+                <p>Ζητήστε αντίγραφο όλων των δεδομένων που έχουμε για εσάς</p>
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900">Διόρθωση (Art. 16)</h3>
-                <p className="text-sm text-stone-600">Διορθώστε ανακριβή ή ελλιπή δεδομένα</p>
+                <h3>Διόρθωση (Art. 16)</h3>
+                <p>Διορθώστε ανακριβή ή ελλιπή δεδομένα</p>
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900">Διαγραφή (Art. 17 - "Δικαίωμα Ξεχάσματος")</h3>
-                <p className="text-sm text-stone-600">Ζητήστε διαγραφή, εκτός αν υπάρχουν νομικές υποχρεώσεις (π.χ. τήρηση αρχείων)</p>
+                <h3>Διαγραφή (Art. 17 - "Δικαίωμα Ξεχάσματος")</h3>
+                <p>Ζητήστε διαγραφή, εκτός αν υπάρχουν νομικές υποχρεώσεις (π.χ. τήρηση αρχείων)</p>
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900">Περιορισμό Επεξεργασίας (Art. 18)</h3>
-                <p className="text-sm text-stone-600">Ζητήστε να σταματήσει η επεξεργασία μέχρι επιβεβαίωσης</p>
+                <h3>Περιορισμό Επεξεργασίας (Art. 18)</h3>
+                <p>Ζητήστε να σταματήσει η επεξεργασία μέχρι επιβεβαίωσης</p>
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900">Δυνατότητα Μεταφοράς Δεδομένων (Art. 20)</h3>
-                <p className="text-sm text-stone-600">Ζητήστε τα δεδομένα σας σε δομημένη μορφή για μεταφορά σε άλλη υπηρεσία</p>
+                <h3>Δυνατότητα Μεταφοράς Δεδομένων (Art. 20)</h3>
+                <p>Ζητήστε τα δεδομένα σας σε δομημένη μορφή για μεταφορά σε άλλη υπηρεσία</p>
               </div>
               <div>
-                <h3 className="font-semibold text-stone-900">Ένστασης (Art. 21)</h3>
-                <p className="text-sm text-stone-600">Αντιταχθείτε στη χρήση δεδομένων για συγκεκριμένα σκοπό</p>
+                <h3>Ένστασης (Art. 21)</h3>
+                <p>Αντιταχθείτε στη χρήση δεδομένων για συγκεκριμένα σκοπό</p>
               </div>
             </div>
-            <p className="mt-4">
+            <p>
               Για άσκηση οποιουδήποτε δικαιώματος, επικοινωνήστε στο iliasanastasiadis333@gmail.com με αίτημα GDPR.
             </p>
-            <p className="mt-4">
+            <p>
               <strong>Διαγραφή λογαριασμού:</strong> μπορείς να διαγράψεις τον λογαριασμό σου από την εφαρμογή
               (Μενού → Λογαριασμός → «Διαγραφή λογαριασμού») ή από τη σελίδα{' '}
-              <Link href="/delete-account" className="text-brand-600 hover:text-brand-700 font-medium">
+              <Link href="/delete-account">
                 /delete-account
               </Link>. Η διαγραφή αφαιρεί το email, τον κωδικό και τα στοιχεία σύνδεσης και απενεργοποιεί τον λογαριασμό.
               Διαγράφονται επίσης τα μηνύματα, τα έξοδα, τα αιτήματα ανταλλαγής και το όνομά σας που έχετε καταχωρίσει.
@@ -191,58 +182,60 @@ export default function PrivacyPage() {
 
           {/* Data Retention */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">7. Χρόνοι Διατήρησης Δεδομένων</h2>
-            <table className="w-full text-sm border-collapse border border-stone-300 mb-4">
+            <h2 id="s8">7. Χρόνοι Διατήρησης Δεδομένων</h2>
+            <div className="overflow-x-auto">
+<table>
               <thead>
-                <tr className="bg-stone-100">
-                  <th className="border border-stone-300 p-2 text-left">Κατηγορία Δεδομένων</th>
-                  <th className="border border-stone-300 p-2 text-left">Χρόνος Διατήρησης</th>
+                <tr>
+                  <th>Κατηγορία Δεδομένων</th>
+                  <th>Χρόνος Διατήρησης</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className="border border-stone-300 p-2">Λογαριασμός χρήστη (ενεργό)</td>
-                  <td className="border border-stone-300 p-2">Όσο είναι ενεργό</td>
-                </tr>
-                <tr className="bg-stone-50">
-                  <td className="border border-stone-300 p-2">Δεδομένα συνεπιμέλειας</td>
-                  <td className="border border-stone-300 p-2">Ως 7 χρόνια (για νομικές υποχρεώσεις)</td>
+                  <td>Λογαριασμός χρήστη (ενεργό)</td>
+                  <td>Όσο είναι ενεργό</td>
                 </tr>
                 <tr>
-                  <td className="border border-stone-300 p-2">Μηνύματα επικοινωνίας</td>
-                  <td className="border border-stone-300 p-2">Ως 7 χρόνια (δικαστική χρήση)</td>
-                </tr>
-                <tr className="bg-stone-50">
-                  <td className="border border-stone-300 p-2">Στοιχεία παιδιού (ΑΜΚΑ, ΑΦΜ κ.λπ.)</td>
-                  <td className="border border-stone-300 p-2">Όσο υπάρχει η υπόθεση ή μέχρι να τα διαγράψετε</td>
+                  <td>Δεδομένα συνεπιμέλειας</td>
+                  <td>Ως 7 χρόνια (για νομικές υποχρεώσεις)</td>
                 </tr>
                 <tr>
-                  <td className="border border-stone-300 p-2">Logs επικοινωνίας/backup</td>
-                  <td className="border border-stone-300 p-2">Ως 90 ημέρες</td>
+                  <td>Μηνύματα επικοινωνίας</td>
+                  <td>Ως 7 χρόνια (δικαστική χρήση)</td>
+                </tr>
+                <tr>
+                  <td>Στοιχεία παιδιού (ΑΜΚΑ, ΑΦΜ κ.λπ.)</td>
+                  <td>Όσο υπάρχει η υπόθεση ή μέχρι να τα διαγράψετε</td>
+                </tr>
+                <tr>
+                  <td>Logs επικοινωνίας/backup</td>
+                  <td>Ως 90 ημέρες</td>
                 </tr>
               </tbody>
             </table>
+</div>
           </section>
 
           {/* DPO Contact */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">8. Αξιωματούχος Προστασίας Δεδομένων (DPO)</h2>
-            <p className="mb-4">
+            <h2 id="s9">8. Αξιωματούχος Προστασίας Δεδομένων (DPO)</h2>
+            <p>
               Ορίσαμε Αξιωματούχο Προστασίας Δεδομένων για επιτήρηση συμμόρφωσης με το GDPR:
             </p>
-            <p className="mb-2">
+            <p>
               <strong>Email DPO:</strong> iliasanastasiadis333@gmail.com
             </p>
           </section>
 
           {/* Complaint */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">9. Κατάθεση Παραπόνου</h2>
-            <p className="mb-4">
+            <h2 id="s10">9. Κατάθεση Παραπόνου</h2>
+            <p>
               Εάν πιστεύετε ότι δεν τηρούμε τα δικαιώματά σας στην προστασία δεδομένων,
               μπορείτε να καταθέσετε καταγγελία στην Ελληνική Αρχή Προστασίας Δεδομένων (ΑAΠΔ):
             </p>
-            <p className="mb-2">
+            <p>
               <strong>ΑAΠΔ Website:</strong> www.dpa.gr
             </p>
             <p>
@@ -252,24 +245,12 @@ export default function PrivacyPage() {
 
           {/* Changes */}
           <section>
-            <h2 className="text-2xl font-bold text-stone-900 mb-4">10. Ενημερώσεις Πολιτικής</h2>
-            <p className="mb-4">
+            <h2 id="s11">10. Ενημερώσεις Πολιτικής</h2>
+            <p>
               Ενδέχεται να ενημερώσουμε αυτή την πολιτική σύμφωνα με νέες ρυθμίσεις ή διορθώσεις.
               Σημαντικές αλλαγές θα ανακοινωθούν μέσω email ή ειδοποίησης στην εφαρμογή.
             </p>
           </section>
-        </div>
-
-        {/* Navigation */}
-        <div className="mt-12 pt-8 border-t border-stone-200 flex gap-4">
-          <Link href="/" className="text-brand-600 hover:text-brand-700 font-medium">
-            ← Επιστροφή στην Αρχική
-          </Link>
-          <Link href="/terms" className="text-brand-600 hover:text-brand-700 font-medium">
-            Όροι Χρήσης →
-          </Link>
-        </div>
-      </div>
-    </main>
+    </LegalLayout>
   );
 }

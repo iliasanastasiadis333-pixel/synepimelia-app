@@ -1,8 +1,10 @@
 'use client';
 
-import { FileText, Printer, X } from 'lucide-react';
+import { FileText, Printer } from 'lucide-react';
 import { useState, useRef } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { Button } from '@/components/ui/Button';
+import { Notice } from '@/components/ui/Notice';
+import { Sheet } from '@/components/ui/Sheet';
 
 interface ReportOptions {
   dateRange: 'month' | 'quarter' | 'all';
@@ -10,6 +12,18 @@ interface ReportOptions {
   includeSwaps: boolean;
   includeExpenses: boolean;
 }
+
+const RANGES = [
+  ['month', 'Τελευταίος μήνας'],
+  ['quarter', 'Τελευταίοι 3 μήνες'],
+  ['all', 'Όλο το διάστημα'],
+] as const;
+
+const SECTIONS = [
+  ['includeMessages', 'Μηνύματα και σημάνσεις τόνου'],
+  ['includeSwaps', 'Ανταλλαγές ημερών'],
+  ['includeExpenses', 'Έξοδα και ισοζύγιο'],
+] as const;
 
 export function CourtReportExport({ caseId }: { caseId: string }) {
   const [isDemoMode] = useState(() =>
@@ -105,162 +119,66 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
 
   return (
     <>
-      {/* Export Button */}
-      <button
-        onClick={() => setShowModal(true)}
-        className="px-4 py-2 inline-flex items-center gap-2 bg-brand-700 text-white font-medium rounded-lg hover:bg-brand-600 transition"
-        title="Δείγμα αναφοράς ιστορικού"
-      >
+      <Button variant="secondary" block onClick={() => setShowModal(true)}>
         <FileText className="h-4 w-4" aria-hidden="true" />
         Αναφορά (δείγμα)
-      </button>
+      </Button>
 
-      {/* Options Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-2xl max-w-lg w-full space-y-6 p-6">
-            <div>
-              <h2 className="text-2xl font-bold text-stone-900">Αναφορά ιστορικού</h2>
-              <p className="text-sm text-stone-600 mt-1">Σε ετοιμασία: η αναφορά δείχνει ενδεικτικά στοιχεία, όχι τα δικά σας.</p>
-            </div>
+      <Sheet open={showModal} title="Αναφορά ιστορικού" onClose={() => setShowModal(false)}>
+        <Notice tone="warn">Σε ετοιμασία: η αναφορά δείχνει ενδεικτικά στοιχεία, όχι τα δικά σας.</Notice>
 
-            {/* Date Range */}
-            <div className="space-y-3">
-              <label className="text-sm font-semibold text-stone-900">Εύρος Ημερομηνιών</label>
-              <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
-                  <input
-                    type="radio"
-                    name="dateRange"
-                    value="month"
-                    checked={options.dateRange === 'month'}
-                    onChange={() => setOptions({ ...options, dateRange: 'month' })}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-medium text-stone-900">Τελευταίος 1 μήνας</p>
-                    <p className="text-xs text-stone-600">~30 ημέρες</p>
-                  </div>
-                </label>
-                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
-                  <input
-                    type="radio"
-                    name="dateRange"
-                    value="quarter"
-                    checked={options.dateRange === 'quarter'}
-                    onChange={() => setOptions({ ...options, dateRange: 'quarter' })}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-medium text-stone-900">Τελευταίες 3 μήνες</p>
-                    <p className="text-xs text-stone-600">~90 ημέρες</p>
-                  </div>
-                </label>
-                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
-                  <input
-                    type="radio"
-                    name="dateRange"
-                    value="all"
-                    checked={options.dateRange === 'all'}
-                    onChange={() => setOptions({ ...options, dateRange: 'all' })}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-medium text-stone-900">Όλο το διάστημα</p>
-                    <p className="text-xs text-stone-600">Από την έναρξη της υπόθεσης</p>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            {/* Sections */}
-            <div className="space-y-3">
-              <label className="text-sm font-semibold text-stone-900">Ενότητες Προς Συμπερίληψη</label>
-              <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
-                  <input
-                    type="checkbox"
-                    checked={options.includeMessages}
-                    onChange={(e) => setOptions({ ...options, includeMessages: e.target.checked })}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-medium text-stone-900">Μηνύματα & Σημάνσεις Τόνου</p>
-                    <p className="text-xs text-stone-600">Καταγραφή όλων των επικοινωνιών</p>
-                  </div>
-                </label>
-                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
-                  <input
-                    type="checkbox"
-                    checked={options.includeSwaps}
-                    onChange={(e) => setOptions({ ...options, includeSwaps: e.target.checked })}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-medium text-stone-900">Ιστορικό Ανταλλαγών Ημερών</p>
-                    <p className="text-xs text-stone-600">Αιτήματα και εγκρίσεις</p>
-                  </div>
-                </label>
-                <label className="flex items-center gap-3 p-3 border border-stone-200 rounded-lg cursor-pointer hover:bg-stone-50">
-                  <input
-                    type="checkbox"
-                    checked={options.includeExpenses}
-                    onChange={(e) => setOptions({ ...options, includeExpenses: e.target.checked })}
-                    className="w-4 h-4"
-                  />
-                  <div>
-                    <p className="font-medium text-stone-900">Εκκαθάριση Εξόδων</p>
-                    <p className="text-xs text-stone-600">Κοινά έξοδα και ισοζύγιο</p>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            {/* Buttons */}
-            <div className="flex gap-2 pt-4 border-t">
-              <button
-                onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 font-medium rounded-lg hover:bg-stone-50 transition"
-              >
-                Ακύρωση
-              </button>
-              <button
-                onClick={() => {
-                  setShowModal(false);
-                  handleGenerateReport();
-                }}
-                className="flex-1 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition"
-              >
-                Προβολή δείγματος
-              </button>
-            </div>
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Χρονικό διάστημα</legend>
+          <div className="divide-y divide-line rounded-xl border border-line">
+            {RANGES.map(([value, label]) => (
+              <label key={value} className="flex min-h-12 items-center gap-3 px-4">
+                <input
+                  type="radio"
+                  name="dateRange"
+                  checked={options.dateRange === value}
+                  onChange={() => setOptions({ ...options, dateRange: value })}
+                  className="h-5 w-5 accent-ink"
+                />
+                {label}
+              </label>
+            ))}
           </div>
-        </div>
-      )}
+        </fieldset>
+
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Ενότητες</legend>
+          <div className="divide-y divide-line rounded-xl border border-line">
+            {SECTIONS.map(([key, label]) => (
+              <label key={key} className="flex min-h-12 items-center gap-3 px-4">
+                <input
+                  type="checkbox"
+                  checked={options[key]}
+                  onChange={(e) => setOptions({ ...options, [key]: e.target.checked })}
+                  className="h-5 w-5 accent-ink"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <Button
+          block
+          onClick={() => {
+            setShowModal(false);
+            handleGenerateReport();
+          }}
+        >
+          Προβολή δείγματος
+        </Button>
+      </Sheet>
 
       {/* Print Preview */}
-      {showPreview && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-auto">
-          <div className="bg-white rounded-lg shadow-2xl w-full max-w-4xl space-y-4 p-6">
-            <div className="flex justify-between items-center border-b pb-4">
-              <h2 className="text-xl font-bold text-stone-900">Προεπισκόπηση δείγματος</h2>
-              <div className="flex gap-2">
-                <button
-                  onClick={handlePrint}
-                  className="px-4 py-2 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 transition"
-                >
-                  <Printer className="inline h-4 w-4 mr-1" aria-hidden="true" />
-                  Εκτύπωση/PDF
-                </button>
-                <button
-                  onClick={() => setShowPreview(false)}
-                  className="px-4 py-2 border border-stone-300 text-stone-700 font-medium rounded-lg hover:bg-stone-50 transition"
-                >
-                  <X className="inline h-4 w-4 mr-1" aria-hidden="true" />
-                  Κλείσιμο
-                </button>
-              </div>
-            </div>
+      <Sheet open={showPreview} title="Προεπισκόπηση δείγματος" onClose={() => setShowPreview(false)} wide>
+            <Button block onClick={handlePrint}>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Εκτύπωση ή PDF
+            </Button>
 
             {/* Printable Content */}
             <div
@@ -386,9 +304,7 @@ export function CourtReportExport({ caseId }: { caseId: string }) {
                 </p>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+      </Sheet>
     </>
   );
 }

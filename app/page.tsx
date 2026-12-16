@@ -15,9 +15,8 @@ const features = [
     kicker: 'Ημερολόγιο',
     title: 'Ξέρετε πάντα ποιος έχει το παιδί',
     text: 'Ορίζετε μία φορά το εβδομαδιαίο πρόγραμμα. Κάθε γονέας έχει το δικό του χρώμα.',
-    points: ['Όλος ο μήνας με μια ματιά', 'Αίτημα ανταλλαγής ημέρας', 'Αποδοχή ή απόρριψη με ένα πάτημα'],
+    points: ['Όλος ο μήνας με μια ματιά', 'Αίτημα ανταλλαγής ημέρας', 'Αποδοχή ή απόρριψη του αιτήματος'],
     screen: 'calendar' as const,
-    background: 'bg-brand-800',
   },
   {
     Icon: Receipt,
@@ -26,7 +25,6 @@ const features = [
     text: 'Καταχωρίζετε το έξοδο και ο άλλος γονέας το εγκρίνει.',
     points: ['Ποιος πλήρωσε και πόσα', 'Έξοδα ανά κατηγορία', 'Το υπόλοιπο υπολογίζεται μόνο του'],
     screen: 'expenses' as const,
-    background: 'bg-sage-200',
   },
   {
     Icon: MessageCircle,
@@ -35,7 +33,6 @@ const features = [
     text: 'Γράφετε για το παιδί σε ένα κοινό νήμα, με ιστορικό που δεν χάνεται.',
     points: ['Ημερομηνία και ώρα σε κάθε μήνυμα', 'Αναφορά ακατάλληλου μηνύματος', 'Αποκλεισμός, αν χρειαστεί'],
     screen: 'messages' as const,
-    background: 'bg-sand',
   },
 ];
 
@@ -58,6 +55,8 @@ const faqs = [
   ['Μπορώ να διαγράψω τον λογαριασμό μου;', 'Ναι, όποτε θέλετε, μέσα από την εφαρμογή.'],
 ];
 
+const h2 = 'text-[28px] leading-9 font-bold text-balance sm:text-[40px] sm:leading-[1.15]';
+
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-paper text-ink">
@@ -65,16 +64,17 @@ export default function LandingPage() {
 
       <section className="relative overflow-hidden bg-brand-950 text-white">
         <PhotoBackdrop src={PHOTOS.trust} position="object-[60%_center]" eager drift />
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-950 via-brand-950/85 to-brand-900/45" />
+        {/* Στο κινητό το πέπλο ανοίγει προς τα κάτω ώστε να φαίνεται η φωτογραφία. */}
+        <div className="absolute inset-0 bg-gradient-to-b from-brand-950/90 via-brand-950/65 to-brand-950/15 lg:bg-gradient-to-r lg:from-brand-950 lg:via-brand-950/80 lg:to-brand-900/30" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-28 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-32 lg:pb-24">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pt-28 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-32 lg:pb-24">
           <div>
-            <h1 className="text-[2.5rem] leading-[1.08] font-extrabold sm:text-6xl">
+            <h1 className="text-[40px] leading-[1.1] font-bold text-balance sm:text-6xl">
               Αρμονική Συνεπιμέλεια για <span className="text-sage-300">Καλύτερη Οικογένεια</span>
             </h1>
-            <p className="mt-6 max-w-lg text-lg text-brand-100 sm:text-xl">
-              Μια εφαρμογή για δύο γονείς που μεγαλώνουν μαζί ένα παιδί από δύο σπίτια: πρόγραμμα φύλαξης, ανταλλαγές
-              ημερών, κοινά έξοδα και μηνύματα.
+            <p className="mt-6 max-w-lg text-lg text-brand-100">
+              Μια εφαρμογή για δύο γονείς που μεγαλώνουν μαζί ένα παιδί από δύο σπίτια: πρόγραμμα φύλαξης, ανταλλαγές ημερών, κοινά έξοδα
+              και μηνύματα.
             </p>
             <div className="mt-8">
               <PlayButton light />
@@ -82,114 +82,116 @@ export default function LandingPage() {
           </div>
 
           <div className="flex justify-center [perspective:1400px]">
-            <Phone screen="home" eager className="[transform:rotateY(-14deg)_rotateX(4deg)_rotateZ(2deg)]" />
+            <Phone screen="home" eager className="[transform:rotateY(-12deg)_rotateX(3deg)_rotateZ(1.5deg)]" />
           </div>
         </div>
       </section>
 
       <section id="leitourgies" className="scroll-mt-16 py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl space-y-20 px-4 sm:px-6 lg:space-y-28">
+        <div className="mx-auto max-w-5xl space-y-20 px-4 sm:px-6 lg:space-y-28">
           {features.map((f, i) => (
-            <Reveal key={f.kicker} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-              <div className={`flex h-[30rem] justify-center overflow-hidden rounded-[2.5rem] pt-10 ${f.background} ${i % 2 ? 'lg:order-2' : ''}`}>
-                <Phone screen={f.screen} className="h-fit" />
-              </div>
-              <div>
-                <p className="flex items-center gap-2 text-sm font-extrabold text-sage-700">
-                  <f.Icon className="h-5 w-5" aria-hidden="true" />
+            <Reveal key={f.kicker} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-20">
+              <div className={i % 2 ? 'lg:order-2' : ''}>
+                <p className="flex items-center gap-2 text-sm font-semibold text-muted">
+                  <f.Icon className="h-4 w-4" aria-hidden="true" />
                   {f.kicker}
                 </p>
-                <h2 className="mt-3 text-3xl font-extrabold text-balance sm:text-[2.6rem] sm:leading-[1.12]">{f.title}</h2>
-                <p className="mt-4 max-w-md text-lg text-stone-600">{f.text}</p>
-                <ul className="mt-6 space-y-3">
+                <h2 className={`mt-3 ${h2}`}>{f.title}</h2>
+                <p className="mt-4 max-w-md text-lg text-muted">{f.text}</p>
+                <ul className="mt-6 max-w-md divide-y divide-line border-y border-line">
                   {f.points.map((p) => (
-                    <li key={p} className="flex items-center gap-3 font-semibold">
-                      <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-sage-600">
-                        <Check className="h-3.5 w-3.5 text-white" strokeWidth={3.5} aria-hidden="true" />
-                      </span>
+                    <li key={p} className="flex items-center gap-3 py-3">
+                      <Check className="h-4 w-4 flex-none text-ink" aria-hidden="true" />
                       {p}
                     </li>
                   ))}
                 </ul>
+              </div>
+              <div className="flex h-[26rem] justify-center overflow-hidden rounded-2xl bg-sand pt-8 lg:h-[30rem]">
+                <Phone screen={f.screen} className="h-fit" />
               </div>
             </Reveal>
           ))}
         </div>
       </section>
 
-      <section id="pos" className="scroll-mt-16 bg-sand py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-center text-3xl font-extrabold sm:text-5xl">Πώς ξεκινάτε</h2>
-          <ol className="mt-12 grid gap-5 md:grid-cols-3">
+      <section id="pos" className="scroll-mt-16 border-y border-line bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <h2 className={h2}>Πώς ξεκινάτε</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
             {steps.map(([title, text], i) => (
-              <li key={title} className="rounded-3xl bg-white p-7">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-800 text-lg font-extrabold text-white">{i + 1}</span>
-                <h3 className="mt-5 text-lg font-extrabold">{title}</h3>
-                <p className="mt-2 text-stone-600">{text}</p>
+              <li key={title} className="border-t-2 border-ink pt-4">
+                <span className="text-sm font-semibold text-muted tabular-nums">Βήμα {i + 1}</span>
+                <h3 className="mt-1 text-lg font-bold">{title}</h3>
+                <p className="mt-2 text-muted">{text}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section id="dedomena" className="scroll-mt-16 py-20 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-          <h2 className="text-3xl font-extrabold text-balance sm:text-5xl">Μιλάμε για το παιδί σας</h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-stone-600">
+      <section id="dedomena" className="scroll-mt-16 py-16 sm:py-24">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <h2 className={h2}>Μιλάμε για το παιδί σας</h2>
+          <p className="mt-4 max-w-xl text-lg text-muted">
             Γι’ αυτό λέμε καθαρά τι γίνεται με όσα γράφετε. Δείτε την{' '}
-            <Link href="/privacy" className="font-bold whitespace-nowrap text-brand-700 underline underline-offset-4">
+            <Link href="/privacy" className="font-semibold whitespace-nowrap text-ink underline underline-offset-4">
               Πολιτική Απορρήτου
             </Link>
             .
           </p>
-          <div className="mt-12 grid gap-5 text-left md:grid-cols-3">
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
             {safety.map(({ Icon, title, text }) => (
-              <div key={title} className="rounded-3xl bg-white p-7 shadow-[0_25px_45px_-32px_rgb(21_34_56/0.45)]">
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sage-100 text-sage-800">
-                  <Icon className="h-7 w-7" aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-lg font-extrabold">{title}</h3>
-                <p className="mt-2 text-stone-600">{text}</p>
+              <div key={title} className="border-t border-line pt-5">
+                <Icon className="h-6 w-6" aria-hidden="true" />
+                <h3 className="mt-4 text-lg font-bold">{title}</h3>
+                <p className="mt-2 text-muted">{text}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="erotiseis" className="scroll-mt-16 pb-20">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h2 className="text-center text-3xl font-extrabold sm:text-5xl">Συχνές ερωτήσεις</h2>
-          <div className="mt-10 space-y-3">
+      <section id="erotiseis" className="scroll-mt-16 pb-16 sm:pb-24">
+        <div className="mx-auto grid max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr]">
+          <h2 className={h2}>Συχνές ερωτήσεις</h2>
+          <div className="divide-y divide-line border-y border-line">
             {faqs.map(([q, a]) => (
-              <details key={q} className="group rounded-2xl bg-white px-6 py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-extrabold [&::-webkit-details-marker]:hidden">
+              <details key={q} className="group py-4">
+                <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
                   {q}
-                  <ChevronDown className="h-5 w-5 flex-none text-sage-600 transition group-open:rotate-180" aria-hidden="true" />
+                  <ChevronDown className="h-5 w-5 flex-none text-muted transition group-open:rotate-180" aria-hidden="true" />
                 </summary>
-                <p className="mt-3 text-stone-600">{a}</p>
+                <p className="mt-3 text-muted">{a}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="px-4 pb-16 sm:px-6">
-        <div className="mx-auto max-w-6xl rounded-[2.5rem] bg-brand-800 px-6 py-16 text-center text-white sm:py-20">
-          <h2 className="text-3xl font-extrabold text-balance sm:text-5xl">Περισσότερη ηρεμία για το παιδί σας</h2>
-          <p className="mx-auto mt-4 max-w-lg text-lg text-brand-100">Κατεβάστε τη Συνεπιμέλεια και βάλτε το πρόγραμμα σε κοινή θέα.</p>
-          <div className="mt-8 flex justify-center">
-            <PlayButton light />
+      <section className="bg-brand-900 px-4 py-16 text-white sm:px-6 sm:py-20">
+        <div className="mx-auto flex max-w-5xl flex-col items-start gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className={h2}>Περισσότερη ηρεμία για το παιδί σας</h2>
+            <p className="mt-3 max-w-lg text-lg text-brand-100">Κατεβάστε τη Συνεπιμέλεια και βάλτε το πρόγραμμα σε κοινή θέα.</p>
           </div>
+          <PlayButton light />
         </div>
       </section>
 
       <footer className="bg-brand-950 py-10 text-brand-200">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
           <Logo light />
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <Link href="/terms" className="hover:text-white">Όροι Χρήσης</Link>
-            <Link href="/privacy" className="hover:text-white">Πολιτική Απορρήτου</Link>
-            <Link href="/delete-account" className="hover:text-white">Διαγραφή λογαριασμού</Link>
+            <Link href="/terms" className="hover:text-white">
+              Όροι Χρήσης
+            </Link>
+            <Link href="/privacy" className="hover:text-white">
+              Πολιτική Απορρήτου
+            </Link>
+            <Link href="/delete-account" className="hover:text-white">
+              Διαγραφή λογαριασμού
+            </Link>
           </nav>
           <p className="text-sm">&copy; 2026 Συνεπιμέλεια</p>
         </div>

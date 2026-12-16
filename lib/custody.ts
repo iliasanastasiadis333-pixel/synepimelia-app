@@ -71,4 +71,13 @@ export function parentLabel({ parents, me }: Custody, id: string) {
 
 // Ο πρώτος γονέας της υπόθεσης είναι navy, ο δεύτερος sage, σε κάθε οθόνη.
 export const parentTone = ({ parents }: Custody, id: string) =>
-  parents[0]?.id === id ? 'bg-brand-800 text-white' : 'bg-sage-300 text-brand-950';
+  parents[0]?.id === id ? 'bg-ink text-white' : 'bg-sage-300 text-ink';
+
+// Ο γονέας με το σωστό άρθρο: «με τη Μαμά», «από τον Μπαμπά», «Η Μαμά ζητά».
+export function parentPhrase(custody: Custody, id: string, form: 'subject' | 'object') {
+  const label = parentLabel(custody, id);
+  if (label === 'Μαμά') return form === 'subject' ? 'Η Μαμά' : 'τη Μαμά';
+  if (label === 'Μπαμπάς') return form === 'subject' ? 'Ο Μπαμπάς' : 'τον Μπαμπά';
+  if (id === custody.me) return form === 'subject' ? 'Εσείς' : 'εσάς';
+  return label === 'Άλλος' ? (form === 'subject' ? 'Ο άλλος γονέας' : 'τον άλλο γονέα') : label;
+}

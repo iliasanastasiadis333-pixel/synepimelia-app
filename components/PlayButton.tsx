@@ -4,7 +4,7 @@ export function PlayButton({ light = false }: { light?: boolean }) {
   return (
     <a
       href={PLAY_URL}
-      className={`inline-flex items-center gap-3 rounded-2xl px-6 py-3.5 transition hover:-translate-y-0.5 ${
+      className={`inline-flex items-center gap-3 rounded-xl px-5 py-3 transition-colors ${
         light ? 'bg-white text-brand-900' : 'bg-brand-800 text-white hover:bg-brand-700'
       }`}
     >

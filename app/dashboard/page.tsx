@@ -1,19 +1,23 @@
 'use client';
 
-import { ArrowLeft, ArrowLeftRight, CalendarDays, ChevronRight, FolderHeart, House, LayoutGrid, MessageCircle, Settings, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarDays, FolderHeart, House, LayoutGrid, MessageCircle, Settings, Wallet } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { CustodyCalendar } from '@/components/CustodyCalendar';
-import { HomeView } from '@/components/HomeView';
-import { SwapRequestsList } from '@/components/SwapRequestsList';
+import { CalendarSection, type CalendarView } from '@/components/CalendarSection';
+import { HomeView, type HomeTarget } from '@/components/HomeView';
 import { ExpenseTracker } from '@/components/ExpenseTracker';
 import { ChildInfoBank } from '@/components/ChildInfoBank';
 import { CourtReportExport } from '@/components/CourtReportExport';
 import { ChatView } from '@/components/ChatView';
 import { AuthShell } from '@/components/AuthShell';
-import { Logo } from '@/components/Logo';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
+import { SkeletonList } from '@/components/ui/Loading';
+import { Notice } from '@/components/ui/Notice';
+import { List, ListRow, Surface } from '@/components/ui/Surface';
+import { greekError } from '@/lib/errors';
 
-type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'swaps' | 'infobank' | 'account';
+type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'infobank' | 'account';
 
 const SECTION_LABELS: Record<Section, string> = {
   home: 'Αρχική',
@@ -21,7 +25,6 @@ const SECTION_LABELS: Record<Section, string> = {
   expenses: 'Έξοδα',
   messages: 'Μηνύματα',
   more: 'Περισσότερα',
-  swaps: 'Ανταλλαγές',
   infobank: 'Φάκελος παιδιού',
   account: 'Λογαριασμός',
 };
@@ -32,24 +35,30 @@ const SECTION_ICONS: Record<Section, typeof MessageCircle> = {
   expenses: Wallet,
   messages: MessageCircle,
   more: LayoutGrid,
-  swaps: ArrowLeftRight,
   infobank: FolderHeart,
   account: Settings,
 };
 
 const TABS: Section[] = ['home', 'calendar', 'expenses', 'messages', 'more'];
-const MORE: Section[] = ['swaps', 'infobank', 'account'];
+const MORE: Section[] = ['infobank', 'account'];
+const MORE_TEXT: Partial<Record<Section, string>> = {
+  infobank: 'ΑΜΚΑ, ΑΦΜ, ταυτότητα, ομάδα αίματος',
+  account: 'Αναφορά, αποσύνδεση, διαγραφή',
+};
 
 export default function Dashboard() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [caseId, setCaseId] = useState('');
   const [caseLoadError, setCaseLoadError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [signupNotice, setSignupNotice] = useState('');
   const [activeTab, setActiveTab] = useState<Section>('home');
+  const [calendarView, setCalendarView] = useState<CalendarView>('month');
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -64,11 +73,13 @@ export default function Dashboard() {
         setIsDemoMode(true);
         setIsLoggedIn(true);
         setCaseId(demoCaseId);
+        setSessionChecked(true);
         return;
       }
 
       const { data } = await supabase.auth.getSession();
       setIsLoggedIn(!!data.session);
+      setSessionChecked(true);
 
       if (data.session) {
         // Η υπόθεση φορτώνεται από τον server (με έλεγχο του token), όχι από τον browser.
@@ -77,7 +88,7 @@ export default function Dashboard() {
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setCaseLoadError(body.error || 'Δεν φορτώθηκε η υπόθεση');
+          setCaseLoadError(greekError(body.error, 'Δεν φορτώθηκε η υπόθεση'));
           return;
         }
         if (!body.caseId) {
@@ -107,15 +118,16 @@ export default function Dashboard() {
     e.preventDefault();
     setIsLoading(true);
     setError('');
+    setSignupNotice('');
 
     try {
       const { error } = await supabase.auth.signUp({ email, password });
       if (error) throw error;
-      alert('Ελέγξτε το email σας για τον σύνδεσμο επιβεβαίωσης.');
+      setSignupNotice('Ελέγξτε το email σας για τον σύνδεσμο επιβεβαίωσης.');
       setEmail('');
       setPassword('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Η εγγραφή απέτυχε');
+      setError(greekError(err, 'Η εγγραφή απέτυχε'));
     } finally {
       setIsLoading(false);
     }
@@ -132,7 +144,7 @@ export default function Dashboard() {
       setEmail('');
       setPassword('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Η σύνδεση απέτυχε');
+      setError(greekError(err, 'Η σύνδεση απέτυχε'));
     } finally {
       setIsLoading(false);
     }
@@ -183,168 +195,154 @@ export default function Dashboard() {
       localStorage.clear();
       window.location.href = '/';
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Η διαγραφή απέτυχε');
+      setDeleteError(greekError(err, 'Η διαγραφή απέτυχε'));
       setIsDeleting(false);
     }
   };
+
+  if (!sessionChecked) {
+    return (
+      <main className="min-h-screen bg-paper">
+        <div className="mx-auto max-w-xl space-y-4 px-4 pt-16">
+          <SkeletonList />
+        </div>
+      </main>
+    );
+  }
 
   // Login Screen
   if (!isLoggedIn) {
     return (
       <AuthShell title="Είσοδος">
         <form onSubmit={handleSignIn} className="space-y-4">
-          <input
-            type="email"
-            placeholder="Email"
-            aria-label="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-3 bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-          />
-          <input
+          <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <TextField
+            label="Κωδικός πρόσβασης"
             type="password"
-            placeholder="Κωδικός πρόσβασης"
-            aria-label="Κωδικός πρόσβασης"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-3 bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
           />
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={isLoading || !email || !password}
-              className="flex-1 px-4 py-3 bg-brand-700 text-white font-semibold rounded-full hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
+            <Button type="submit" className="flex-1" disabled={isLoading || !email || !password}>
               {isLoading ? 'Περιμένετε...' : 'Σύνδεση'}
-            </button>
-            <button
-              type="button"
-              onClick={handleSignUp}
-              disabled={isLoading || !email || !password}
-              className="flex-1 px-4 py-3 border border-stone-300 bg-white font-semibold rounded-full hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
+            </Button>
+            <Button variant="secondary" className="flex-1" onClick={handleSignUp} disabled={isLoading || !email || !password}>
               Εγγραφή
-            </button>
+            </Button>
           </div>
         </form>
 
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">{error}</div>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
+        {signupNotice && <Notice tone="success">{signupNotice}</Notice>}
 
-        <button
-          type="button"
-          onClick={handleDemoMode}
-          className="w-full px-4 py-3 bg-brand-800 text-white font-semibold rounded-full hover:bg-brand-800 transition"
-        >
+        <Button variant="text" block onClick={handleDemoMode}>
           Άνοιγμα του demo
-        </button>
+        </Button>
       </AuthShell>
     );
   }
 
   const isSub = MORE.includes(activeTab);
 
+  const openSection = (s: Section) => {
+    if (s === 'calendar') setCalendarView('month');
+    setActiveTab(s);
+    window.scrollTo(0, 0);
+  };
+
+  // Από την αρχική: τα αιτήματα ανταλλαγής ζουν μέσα στο ημερολόγιο.
+  const openFromHome = (target: HomeTarget) => {
+    setCalendarView(target === 'swaps' ? 'requests' : 'month');
+    setActiveTab(target === 'swaps' ? 'calendar' : target);
+    window.scrollTo(0, 0);
+  };
+
   // Dashboard
   return (
     <main className="min-h-screen bg-paper pb-24">
-      <header className="sticky top-0 z-30 bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-xl items-center gap-3 px-4">
-          {isSub ? (
-            <button type="button" onClick={() => setActiveTab('more')} aria-label="Πίσω" className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
+      <header className="sticky top-0 z-30 bg-paper">
+        <div className="mx-auto flex h-16 max-w-xl items-center gap-2 px-4">
+          {isSub && (
+            <button type="button" onClick={() => openSection('more')} aria-label="Πίσω" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-          ) : null}
-          {activeTab === 'home' ? <Logo /> : <h1 className="text-xl font-extrabold">{SECTION_LABELS[activeTab]}</h1>}
-          {isDemoMode && (
-            <span className="ml-auto rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-sage-900">Δοκιμαστική λειτουργία</span>
+          )}
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[22px] leading-7 font-bold">{SECTION_LABELS[activeTab]}</h1>
+            {isDemoMode && <p className="text-xs font-semibold text-warn">Δοκιμαστική λειτουργία</p>}
+          </div>
+          {activeTab === 'home' && (
+            <p className="text-xs font-semibold text-muted">
+              {new Date().toLocaleDateString('el-GR', { weekday: 'short', day: 'numeric', month: 'short' })}
+            </p>
           )}
         </div>
       </header>
 
-      <div className="mx-auto max-w-xl space-y-4 px-4 pt-1">
+      <div className="mx-auto max-w-xl px-4 pt-1">
         {!caseId ? (
-          <div className="space-y-4 rounded-[2rem] bg-white p-8 text-center">
-            {caseLoadError ? (
-              <>
-                <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">Σφάλμα φόρτωσης: {caseLoadError}</p>
-                <button type="button" onClick={() => window.location.reload()} className="rounded-2xl bg-brand-800 px-6 py-3 font-bold text-white">
-                  Δοκιμή ξανά
-                </button>
-              </>
-            ) : (
-              <p className="text-stone-600">Φόρτωση υπόθεσης...</p>
-            )}
-          </div>
+          caseLoadError ? (
+            <div className="space-y-4">
+              <Notice tone="error">Σφάλμα φόρτωσης: {caseLoadError}</Notice>
+              <Button block onClick={() => window.location.reload()}>
+                Δοκιμή ξανά
+              </Button>
+            </div>
+          ) : (
+            <SkeletonList />
+          )
         ) : (
           <>
-            {activeTab === 'home' && <HomeView caseId={caseId} isDemoMode={isDemoMode} onOpen={setActiveTab} />}
-            {activeTab === 'calendar' && <CustodyCalendar caseId={caseId} />}
+            {activeTab === 'home' && <HomeView caseId={caseId} isDemoMode={isDemoMode} onOpen={openFromHome} />}
+            {activeTab === 'calendar' && (
+              <CalendarSection caseId={caseId} isDemoMode={isDemoMode} view={calendarView} onViewChange={setCalendarView} />
+            )}
             {activeTab === 'expenses' && <ExpenseTracker caseId={caseId} />}
             {activeTab === 'messages' && <ChatView caseId={caseId} isDemoMode={isDemoMode} />}
-            {activeTab === 'swaps' && (
-              <div className="space-y-4">
-                <p className="text-sm text-stone-600">Για νέο αίτημα, ανοίξτε το Ημερολόγιο και επιλέξτε μια ημέρα.</p>
-                <SwapRequestsList caseId={caseId} />
-              </div>
-            )}
-            {activeTab === 'infobank' && (
-              <div className="rounded-[2rem] bg-white p-5">
-                <ChildInfoBank caseId={caseId} />
-              </div>
-            )}
+            {activeTab === 'infobank' && <ChildInfoBank caseId={caseId} />}
             {activeTab === 'more' && (
-              <ul className="space-y-3">
+              <List>
                 {MORE.map((s) => {
                   const Icon = SECTION_ICONS[s];
                   return (
-                    <li key={s}>
-                      <button type="button" onClick={() => setActiveTab(s)} className="flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left font-bold">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-100 text-sage-800">
-                          <Icon className="h-6 w-6" aria-hidden="true" />
-                        </span>
-                        <span className="flex-1">{SECTION_LABELS[s]}</span>
-                        <ChevronRight className="h-5 w-5 text-stone-400" aria-hidden="true" />
-                      </button>
-                    </li>
+                    <ListRow
+                      key={s}
+                      leading={<Icon className="h-5 w-5 flex-none text-muted" aria-hidden="true" />}
+                      title={SECTION_LABELS[s]}
+                      text={MORE_TEXT[s]}
+                      onClick={() => openSection(s)}
+                    />
                   );
                 })}
-              </ul>
+              </List>
             )}
             {activeTab === 'account' && (
-              <div className="space-y-4">
-                <div className="space-y-3 rounded-[2rem] bg-white p-5">
+              <div className="space-y-6">
+                <Surface className="space-y-2 p-4">
                   <CourtReportExport caseId={caseId} />
-                  <button type="button" onClick={handleSignOut} className="w-full rounded-2xl border border-stone-300 px-4 py-3 font-bold">
+                  <Button variant="secondary" block onClick={handleSignOut}>
                     Αποσύνδεση
-                  </button>
-                </div>
+                  </Button>
+                </Surface>
                 {!isDemoMode && (
-                  <div className="space-y-3 rounded-[2rem] border border-red-200 bg-white p-5">
-                    <h2 className="font-bold">Διαγραφή λογαριασμού</h2>
-                    <p className="text-sm text-stone-600">
+                  <Surface className="space-y-3 p-4">
+                    <h2 className="font-semibold">Διαγραφή λογαριασμού</h2>
+                    <p className="text-sm text-muted">
                       Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα, τα έξοδα και τα αιτήματά σας. Το εγκεκριμένο
                       πρόγραμμα φύλαξης παραμένει ως ιστορικό για τον άλλο γονέα.
                     </p>
-                    <input
-                      type="text"
+                    <TextField
+                      label="Για επιβεβαίωση γράψτε ΔΙΑΓΡΑΦΗ"
                       value={deleteConfirmText}
                       onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      placeholder='Πληκτρολογήστε "ΔΙΑΓΡΑΦΗ"'
-                      aria-label="Επιβεβαίωση διαγραφής"
                       disabled={isDeleting}
-                      className="w-full rounded-2xl border border-stone-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500"
                     />
-                    <button
-                      type="button"
-                      onClick={handleDeleteAccount}
-                      disabled={deleteConfirmText !== 'ΔΙΑΓΡΑΦΗ' || isDeleting}
-                      className="w-full rounded-2xl bg-red-600 px-4 py-3 font-bold text-white disabled:bg-stone-300"
-                    >
+                    <Button variant="dangerSolid" block onClick={handleDeleteAccount} disabled={deleteConfirmText !== 'ΔΙΑΓΡΑΦΗ' || isDeleting}>
                       {isDeleting ? 'Διαγραφή...' : 'Διαγραφή λογαριασμού'}
-                    </button>
-                    {deleteError && <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-800">{deleteError}</p>}
-                  </div>
+                    </Button>
+                    {deleteError && <Notice tone="error">{deleteError}</Notice>}
+                  </Surface>
                 )}
               </div>
             )}
@@ -352,22 +350,22 @@ export default function Dashboard() {
         )}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-xl grid-cols-5">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+        <ul className="mx-auto flex max-w-xl">
           {TABS.map((s) => {
             const Icon = SECTION_ICONS[s];
             const active = activeTab === s || (s === 'more' && isSub);
             return (
-              <li key={s}>
+              <li key={s} className="flex-auto">
                 <button
                   type="button"
-                  onClick={() => setActiveTab(s)}
+                  onClick={() => openSection(s)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${active ? 'text-brand-900' : 'text-stone-500'}`}
+                  className={`flex min-h-16 w-full flex-col items-center justify-center gap-1 border-t-2 text-xs ${
+                    active ? 'border-ink font-bold text-ink' : 'border-transparent font-medium text-muted'
+                  }`}
                 >
-                  <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? 'bg-sage-200' : ''}`}>
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                   {SECTION_LABELS[s]}
                 </button>
               </li>

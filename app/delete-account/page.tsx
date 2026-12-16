@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LegalLayout } from '@/components/LegalLayout';
 
 export const metadata = {
   title: 'Διαγραφή λογαριασμού · Συνεπιμέλεια',
@@ -7,28 +8,22 @@ export const metadata = {
 
 export default function DeleteAccountPage() {
   return (
-    <main className="min-h-screen bg-paper">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-        <Link href="/" className="text-brand-600 hover:text-brand-700 text-sm font-medium">
-          ← Αρχική
-        </Link>
-
-        <h1 className="text-3xl sm:text-4xl font-bold text-stone-900 mt-6 mb-4">Διαγραφή λογαριασμού</h1>
-        <p className="text-stone-700 mb-8">
+    <LegalLayout title="Διαγραφή λογαριασμού">
+        <p>
           Μπορείτε να διαγράψετε τον λογαριασμό σας και τα προσωπικά σας στοιχεία ανά πάσα στιγμή.
         </p>
 
-        <section className="space-y-4 text-stone-700 mb-8">
-          <h2 className="text-xl font-semibold text-stone-900">Από την εφαρμογή</h2>
-          <ol className="list-decimal list-inside space-y-2">
+        <section>
+          <h2>Από την εφαρμογή</h2>
+          <ol>
             <li>Ανοίξτε την εφαρμογή και συνδεθείτε στον λογαριασμό σας.</li>
             <li>Πατήστε «Περισσότερα» και μετά «Λογαριασμός».</li>
             <li>Πληκτρολογήστε «ΔΙΑΓΡΑΦΗ» και πατήστε «Διαγραφή λογαριασμού».</li>
           </ol>
         </section>
 
-        <section className="space-y-4 text-stone-700 mb-8">
-          <h2 className="text-xl font-semibold text-stone-900">Αν δεν μπορείτε να συνδεθείτε</h2>
+        <section>
+          <h2>Αν δεν μπορείτε να συνδεθείτε</h2>
           <p>
             Στείλτε email στο <strong>iliasanastasiadis333@gmail.com</strong> από τη διεύθυνση που χρησιμοποιήσατε
             για τον λογαριασμό, με θέμα «Διαγραφή λογαριασμού». Θα επιβεβαιώσουμε το αίτημα και θα διαγράψουμε
@@ -36,21 +31,20 @@ export default function DeleteAccountPage() {
           </p>
         </section>
 
-        <section className="space-y-4 text-stone-700">
-          <h2 className="text-xl font-semibold text-stone-900">Τι διαγράφεται</h2>
-          <ul className="list-disc list-inside space-y-2">
+        <section>
+          <h2>Τι διαγράφεται</h2>
+          <ul>
             <li>Το email, ο κωδικός πρόσβασης και τα στοιχεία σύνδεσης του λογαριασμού. Ο λογαριασμός δεν μπορεί πλέον να χρησιμοποιηθεί για σύνδεση.</li>
             <li>Τα μηνύματα, τα έξοδα, τα αιτήματα ανταλλαγής, οι πληρωμές και το όνομά σας που έχετε καταχωρίσει.</li>
             <li>Ο άλλος γονέας δεν θα βλέπει πλέον αυτά τα δεδομένα. Τα προγράμματα φύλαξης που έχουν ήδη εγκριθεί παραμένουν ως ημερολόγιο της υπόθεσης.</li>
           </ul>
-          <p className="mt-4">
+          <p>
             Για τα δικαιώματά σας σχετικά με τα δεδομένα ισχύει ό,τι αναφέρεται στην{' '}
-            <Link href="/privacy" className="text-brand-600 hover:text-brand-700 font-medium">
+            <Link href="/privacy">
               Πολιτική Απορρήτου
             </Link>.
           </p>
         </section>
-      </div>
-    </main>
+    </LegalLayout>
   );
 }

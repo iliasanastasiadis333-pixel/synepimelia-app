@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthShell } from '@/components/AuthShell';
+import { Button } from '@/components/ui/Button';
+import { SelectField, TextField } from '@/components/ui/Field';
+import { SkeletonList } from '@/components/ui/Loading';
+import { Notice } from '@/components/ui/Notice';
+import { greekError } from '@/lib/errors';
 import { supabase } from '@/lib/supabaseClient';
 
 type Mode = 'choose' | 'create' | 'join';
-
-const inputClass =
-  'w-full rounded-xl border border-stone-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500';
-const buttonClass =
-  'w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-50';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function OnboardingPage() {
       // Αν ο λογαριασμός έχει ήδη υπόθεση, πάμε κατευθείαν στη συνομιλία.
       const { data: cases, error } = await supabase.from('cases').select('id').limit(1);
       if (error) {
-        setError(error.message);
+        setError(greekError(error.message, 'Δεν φορτώθηκε ο λογαριασμός σας.'));
         setReady(true);
         return;
       }
@@ -71,7 +71,7 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(greekError(error.message, 'Η υπόθεση δεν δημιουργήθηκε. Δοκιμάστε ξανά.'));
       return;
     }
     const created = Array.isArray(data) ? data[0] : data;
@@ -89,7 +89,7 @@ export default function OnboardingPage() {
     });
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(greekError(error.message, 'Η είσοδος απέτυχε. Ελέγξτε τον κωδικό.'));
       return;
     }
     router.replace('/dashboard');
@@ -97,8 +97,8 @@ export default function OnboardingPage() {
 
   if (!ready) {
     return (
-      <AuthShell title="Φόρτωση...">
-        <p className="text-stone-500">Ένα λεπτό...</p>
+      <AuthShell title="Ένα λεπτό">
+        <SkeletonList rows={2} />
       </AuthShell>
     );
   }
@@ -107,17 +107,13 @@ export default function OnboardingPage() {
   if (inviteCode !== null) {
     return (
       <AuthShell title="Η υπόθεση είναι έτοιμη">
-        <div className="space-y-5">
-          <p className="text-stone-700">
-            Δώστε αυτόν τον κωδικό στον άλλο γονιό. Εκείνος θα τον βάλει όταν κάνει εγγραφή και θα μπει στην ίδια υπόθεση.
-          </p>
-          <div className="rounded-2xl bg-brand-50 p-5 text-center">
-            <p className="font-mono text-3xl font-bold tracking-widest text-brand-800">{inviteCode}</p>
-          </div>
-          <button onClick={() => router.replace('/dashboard')} className={buttonClass}>
-            Συνέχεια στη συνομιλία
-          </button>
-        </div>
+        <p className="text-muted">
+          Δώστε αυτόν τον κωδικό στον άλλο γονέα. Θα τον βάλει όταν κάνει εγγραφή και θα μπει στην ίδια υπόθεση.
+        </p>
+        <p className="rounded-xl bg-sand p-5 text-center font-mono text-3xl font-bold tracking-widest select-all">{inviteCode}</p>
+        <Button block onClick={() => router.replace('/dashboard')}>
+          Συνέχεια
+        </Button>
       </AuthShell>
     );
   }
@@ -125,17 +121,15 @@ export default function OnboardingPage() {
   if (mode === 'choose') {
     return (
       <AuthShell title="Καλώς ήρθατε">
-        <div className="space-y-4">
-          <p className="text-stone-700">Ξεκινήστε δημιουργώντας υπόθεση, ή μπείτε σε μια υπάρχουσα με κωδικό.</p>
-          <button onClick={() => setMode('create')} className={buttonClass}>
+        <p className="text-muted">Ξεκινήστε δημιουργώντας υπόθεση, ή μπείτε σε μια υπάρχουσα με κωδικό.</p>
+        {error && <Notice tone="error">{error}</Notice>}
+        <div className="space-y-2">
+          <Button block onClick={() => setMode('create')}>
             Δημιουργία νέας υπόθεσης
-          </button>
-          <button
-            onClick={() => setMode('join')}
-            className="w-full rounded-xl border border-stone-300 px-4 py-3 font-semibold text-stone-800 hover:bg-stone-50"
-          >
-            Έχω κωδικό από τον άλλο γονιό
-          </button>
+          </Button>
+          <Button variant="secondary" block onClick={() => setMode('join')}>
+            Έχω κωδικό από τον άλλο γονέα
+          </Button>
         </div>
       </AuthShell>
     );
@@ -143,19 +137,19 @@ export default function OnboardingPage() {
 
   const personFields = (
     <>
-      <div>
-        <label className="mb-2 block text-sm font-medium text-stone-700">Ονοματεπώνυμο</label>
-        <input className={inputClass} value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-      </div>
-      <div>
-        <label className="mb-2 block text-sm font-medium text-stone-700">Είστε</label>
-        <select className={inputClass} value={role} onChange={(e) => setRole(e.target.value as 'mother' | 'father')} required>
-          <option value="">Επιλέξτε</option>
-          <option value="mother">Μητέρα</option>
-          <option value="father">Πατέρας</option>
-        </select>
-      </div>
+      <TextField label="Ονοματεπώνυμο" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+      <SelectField label="Είστε" value={role} onChange={(e) => setRole(e.target.value as 'mother' | 'father')} required>
+        <option value="">Επιλέξτε</option>
+        <option value="mother">Μητέρα</option>
+        <option value="father">Πατέρας</option>
+      </SelectField>
     </>
+  );
+
+  const back = (
+    <Button variant="text" block onClick={() => setMode('choose')}>
+      Πίσω
+    </Button>
   );
 
   if (mode === 'create') {
@@ -163,21 +157,13 @@ export default function OnboardingPage() {
       <AuthShell title="Νέα υπόθεση">
         <form onSubmit={handleCreate} className="space-y-4">
           {personFields}
-          <div>
-            <label className="mb-2 block text-sm font-medium text-stone-700">Όνομα παιδιού</label>
-            <input className={inputClass} value={childName} onChange={(e) => setChildName(e.target.value)} required />
-          </div>
-          <div>
-            <label className="mb-2 block text-sm font-medium text-stone-700">Ημερομηνία γέννησης παιδιού</label>
-            <input type="date" className={inputClass} value={childDob} onChange={(e) => setChildDob(e.target.value)} />
-          </div>
-          {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-          <button type="submit" disabled={busy || !fullName || !role || !childName} className={buttonClass}>
+          <TextField label="Όνομα παιδιού" value={childName} onChange={(e) => setChildName(e.target.value)} required />
+          <TextField label="Ημερομηνία γέννησης παιδιού" type="date" value={childDob} onChange={(e) => setChildDob(e.target.value)} />
+          {error && <Notice tone="error">{error}</Notice>}
+          <Button type="submit" block disabled={busy || !fullName || !role || !childName}>
             {busy ? 'Δημιουργία...' : 'Δημιουργία υπόθεσης'}
-          </button>
-          <button type="button" onClick={() => setMode('choose')} className="w-full text-sm text-stone-600 hover:underline">
-            Πίσω
-          </button>
+          </Button>
+          {back}
         </form>
       </AuthShell>
     );
@@ -186,24 +172,21 @@ export default function OnboardingPage() {
   return (
     <AuthShell title="Είσοδος με κωδικό">
       <form onSubmit={handleJoin} className="space-y-4">
-        <div>
-          <label className="mb-2 block text-sm font-medium text-stone-700">Κωδικός πρόσκλησης</label>
-          <input
-            className={`${inputClass} font-mono uppercase tracking-widest`}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            maxLength={6}
-            required
-          />
-        </div>
+        <TextField
+          label="Κωδικός πρόσκλησης"
+          className="font-mono tracking-widest uppercase"
+          autoCapitalize="characters"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          maxLength={6}
+          required
+        />
         {personFields}
-        {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        <button type="submit" disabled={busy || !code || !fullName || !role} className={buttonClass}>
+        {error && <Notice tone="error">{error}</Notice>}
+        <Button type="submit" block disabled={busy || !code || !fullName || !role}>
           {busy ? 'Σύνδεση...' : 'Είσοδος στην υπόθεση'}
-        </button>
-        <button type="button" onClick={() => setMode('choose')} className="w-full text-sm text-stone-600 hover:underline">
-          Πίσω
-        </button>
+        </Button>
+        {back}
       </form>
     </AuthShell>
   );
