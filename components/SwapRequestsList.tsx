@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/Notice';
 import { Sheet } from '@/components/ui/Sheet';
 import { StatusBadge, type Status } from '@/components/ui/StatusBadge';
 import { List, ListRow, SectionLabel, Surface } from '@/components/ui/Surface';
-import { Custody, parentPhrase } from '@/lib/custody';
+import { Custody, EMPTY_CUSTODY, parentPhrase } from '@/lib/custody';
 import { fromKey, shortDay } from '@/lib/dates';
 import { greekError } from '@/lib/errors';
 import type { SwapRequest, useSwaps } from '@/lib/swaps';
@@ -29,7 +29,7 @@ export function SwapRequestsList({ swaps }: { swaps: ReturnType<typeof useSwaps>
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const custody: Custody = { me, parents, schedule: {}, swaps: [] };
+  const custody: Custody = { ...EMPTY_CUSTODY, me, parents };
   const open = requests.filter((r) => r.status === 'pending');
   const history = requests.filter((r) => r.status !== 'pending');
 

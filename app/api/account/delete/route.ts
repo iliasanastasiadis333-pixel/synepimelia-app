@@ -9,10 +9,10 @@ const adminClient = () =>
   );
 
 // Removes everything that is tied to this user's identity:
-// - their own messages, expenses, unapproved swap requests, schedule proposals and payments (deleted)
+// - their own messages, expenses and receipts, unapproved swap and holiday requests, schedule proposals and payments (deleted)
 // - references in rows they approved/responded to/uploaded (cleared)
 // - their profile (name and role)
-// The weekly schedule and approved swaps stay: they are the case calendar the other parent relies on.
+// The weekly schedule, approved swaps and approved holiday periods stay: they are the case calendar the other parent relies on.
 // Then the auth account itself is scrubbed and soft-deleted.
 // Οι φωτογραφίες και τα φωνητικά που έστειλε, από τον χώρο αρχείων.
 async function removeChatFiles(supabase: ReturnType<typeof adminClient>, userId: string) {
@@ -40,6 +40,8 @@ async function purgeUserData(supabase: ReturnType<typeof adminClient>, userId: s
     { name: 'chat_files', run: () => removeChatFiles(supabase, userId) },
     { name: 'messages', run: () => supabase.from('messages').delete().eq('sender_id', userId) },
     { name: 'device_tokens', run: () => supabase.from('device_tokens').delete().eq('user_id', userId) },
+    { name: 'settlements', run: () => supabase.from('settlements').delete().or(`from_id.eq.${userId},to_id.eq.${userId}`) },
+    { name: 'custody_periods', run: () => supabase.from('custody_periods').delete().eq('proposed_by_id', userId).neq('status', 'approved') },
     { name: 'expenses', run: () => supabase.from('expenses').delete().eq('paid_by_id', userId) },
     { name: 'swap_requests', run: () => supabase.from('swap_requests').delete().eq('requested_by_id', userId).neq('status', 'approved') },
     { name: 'schedule_proposals', run: () => supabase.from('schedule_proposals').delete().eq('proposed_by_id', userId) },

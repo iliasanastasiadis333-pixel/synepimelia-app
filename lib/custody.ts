@@ -1,8 +1,8 @@
 import { authHeaders } from '@/lib/authHeaders';
-import type { Swap } from '@/lib/custodyDays';
+import { dateKey, type Period, type Swap } from '@/lib/custodyDays';
 import { DEMO_DAD, DEMO_MOM } from '@/lib/demo';
 
-export { custodyParent, dateKey, swapProblem, type Swap } from '@/lib/custodyDays';
+export { alternates, custodyParent, dateKey, isHandover, periodOn, scheduleSlot, swapProblem, weekBlock, type Period, type Swap } from '@/lib/custodyDays';
 
 export interface Parent {
   id: string;
@@ -14,7 +14,14 @@ export interface Parent {
 export interface Proposal {
   id: string;
   proposed_by_id: string;
-  days: string[]; // 7 ημέρες, από Δευτέρα
+  days: string[]; // 7 ή 14 ημέρες, από Δευτέρα (βλ. CustodyDays)
+  handover_time: string | null;
+  status: 'pending' | 'declined';
+}
+
+// Αίτημα για γιορτές ή διακοπές που δεν έχει εγκριθεί.
+export interface PeriodRequest extends Period {
+  proposed_by_id: string;
   status: 'pending' | 'declined';
 }
 
@@ -23,10 +30,15 @@ export interface Custody {
   parents: Parent[];
   schedule: Record<number, string>; // 0 = Δευτέρα
   swaps: Swap[];
+  periods: Period[]; // εγκεκριμένες γιορτές και διακοπές
+  periodRequests: PeriodRequest[];
+  handoverTime: string | null;
   proposal?: Proposal | null; // αλλαγή προγράμματος προς έγκριση
 }
 
-export const EMPTY_CUSTODY: Custody = { me: '', parents: [], schedule: {}, swaps: [] };
+export const EMPTY_CUSTODY: Custody = { me: '', parents: [], schedule: {}, swaps: [], periods: [], periodRequests: [], handoverTime: null };
+
+const inDays = (n: number) => dateKey(new Date(Date.now() + 86400000 * n));
 
 export async function loadCustody(caseId: string, demo: boolean): Promise<Custody> {
   if (demo) {
@@ -38,6 +50,11 @@ export async function loadCustody(caseId: string, demo: boolean): Promise<Custod
       ],
       schedule: { 0: DEMO_DAD, 1: DEMO_DAD, 2: DEMO_MOM, 3: DEMO_MOM, 4: DEMO_MOM, 5: DEMO_DAD, 6: DEMO_DAD },
       swaps: [],
+      periods: [{ id: 'period-1-demo', title: 'Χριστούγεννα', start_date: inDays(7), end_date: inDays(10), parent_id: DEMO_MOM }],
+      periodRequests: [
+        { id: 'period-2-demo', title: 'Πρωτοχρονιά', start_date: inDays(14), end_date: inDays(16), parent_id: DEMO_DAD, proposed_by_id: DEMO_DAD, status: 'pending' },
+      ],
+      handoverTime: '18:00',
     };
   }
 
@@ -49,7 +66,16 @@ export async function loadCustody(caseId: string, demo: boolean): Promise<Custod
   data.schedule.forEach((entry: { day_of_week: number; parent_id: string }) => {
     schedule[entry.day_of_week] = entry.parent_id;
   });
-  return { me: data.me, parents: data.parents, schedule, swaps: data.swaps, proposal: data.proposal };
+  return {
+    me: data.me,
+    parents: data.parents,
+    schedule,
+    swaps: data.swaps,
+    periods: data.periods,
+    periodRequests: data.periodRequests,
+    handoverTime: data.handoverTime,
+    proposal: data.proposal,
+  };
 }
 
 // Ρόλος του γονέα, αλλιώς το όνομά του.

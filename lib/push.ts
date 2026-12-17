@@ -30,8 +30,3 @@ export async function unregisterPush() {
   await fetch('/api/push/token', { method: 'DELETE', headers: await authHeaders(), body: JSON.stringify({ token }) });
   localStorage.removeItem(KEY);
 }
-
-// Μετά από νέο έξοδο, έγκριση ή απόρριψη.
-export async function notifyExpense(expenseId: string) {
-  await fetch('/api/push/expense', { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ expenseId }) }).catch(console.error);
-}

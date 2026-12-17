@@ -39,20 +39,27 @@ export async function getCaseParents(caseId: string, userId: string): Promise<Ca
 
 // Εβδομαδιαίο πρόγραμμα και εγκεκριμένες ανταλλαγές, όπως τα υπολογίζει το ημερολόγιο.
 export async function getCustodyDays(caseId: string, parents: CaseParent[]): Promise<CustodyDays> {
-  const [schedule, swaps] = await Promise.all([
+  const [schedule, swaps, periods] = await Promise.all([
     admin.from('custody_schedule').select('day_of_week, parent_id').eq('case_id', caseId),
     admin
       .from('swap_requests')
-      .select('requested_by_id, original_date, requested_date')
+      .select('requested_by_id, original_date, requested_date, responded_at')
       .eq('case_id', caseId)
       .eq('status', 'approved')
       .order('responded_at', { ascending: true }),
+    admin
+      .from('custody_periods')
+      .select('id, title, start_date, end_date, parent_id, responded_at')
+      .eq('case_id', caseId)
+      .eq('status', 'approved')
+      .order('start_date', { ascending: true }),
   ]);
-  if (schedule.error || swaps.error) throw schedule.error ?? swaps.error;
+  if (schedule.error || swaps.error || periods.error) throw schedule.error ?? swaps.error ?? periods.error;
 
   return {
     parents,
     schedule: Object.fromEntries((schedule.data ?? []).map((row) => [row.day_of_week, row.parent_id])),
     swaps: swaps.data ?? [],
+    periods: periods.data ?? [],
   };
 }

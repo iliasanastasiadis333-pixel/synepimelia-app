@@ -2,6 +2,9 @@
 
 import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { HolidayPeriods, type PeriodValues } from '@/components/calendar/HolidayPeriods';
+import { ScheduleEditor } from '@/components/calendar/ScheduleEditor';
+import { ScheduleProposal } from '@/components/calendar/ScheduleProposal';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { SkeletonList } from '@/components/ui/Loading';
@@ -9,12 +12,23 @@ import { Notice } from '@/components/ui/Notice';
 import { Sheet } from '@/components/ui/Sheet';
 import { Surface } from '@/components/ui/Surface';
 import { authHeaders } from '@/lib/authHeaders';
-import { Custody, custodyParent, dateKey, EMPTY_CUSTODY, loadCustody, parentLabel, parentPhrase, parentTone, swapProblem } from '@/lib/custody';
+import {
+  Custody,
+  custodyParent,
+  dateKey,
+  EMPTY_CUSTODY,
+  isHandover,
+  loadCustody,
+  parentLabel,
+  parentPhrase,
+  parentTone,
+  periodOn,
+  swapProblem,
+} from '@/lib/custody';
 import { longDay } from '@/lib/dates';
 import { isDemo } from '@/lib/demo';
 import { greekError } from '@/lib/errors';
 
-const DAY_NAMES = ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'];
 const DAY_SHORT = ['Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σά', 'Κυ'];
 
 export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwapSent?: () => void }) {
@@ -23,7 +37,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
   const [custody, setCustody] = useState<Custody>(EMPTY_CUSTODY);
   const [selected, setSelected] = useState(new Date());
   const [swapDate, setSwapDate] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Record<number, string> | null>(null);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -47,31 +61,29 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
   const days = Array.from({ length: new Date(year, m + 1, 0).getDate() }, (_, i) => new Date(year, m, i + 1));
   const selectedParent = custodyParent(custody, selected);
   const proposal = custody.proposal;
-  const proposalIsMine = proposal?.proposed_by_id === custody.me;
   // Αν ο άλλος γονέας διέγραψε τον λογαριασμό του, η αλλαγή αποθηκεύεται αμέσως.
   const needsApproval = !isDemoMode && !!parents.find((p) => p.id !== custody.me)?.active;
   const swapError = swapDate ? swapProblem(custody, custody.me, dateKey(selected), swapDate) : null;
   const isSwapped = (d: Date) => custody.swaps.some((s) => s.original_date === dateKey(d) || s.requested_date === dateKey(d));
 
-  const saveSchedule = async () => {
-    if (!draft) return;
+  const saveSchedule = async (draft: Record<number, string>, handoverTime: string) => {
     setBusy(true);
     setNotice('');
     try {
       if (isDemoMode) {
-        setCustody({ ...custody, schedule: draft });
+        setCustody({ ...custody, schedule: draft, handoverTime: handoverTime || null });
       } else {
         const response = await fetch('/api/calendar/schedule', {
           method: 'PUT',
           headers: await authHeaders(),
-          body: JSON.stringify({ caseId, schedule: draft }),
+          body: JSON.stringify({ caseId, schedule: draft, handoverTime }),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         setCustody(await loadCustody(caseId, false));
         if (data.pending) setNotice('Η πρόταση στάλθηκε. Θα ισχύσει μόλις την εγκρίνει ο άλλος γονέας.');
       }
-      setDraft(null);
+      setEditing(false);
       setError('');
     } catch (err) {
       setError(greekError(err, 'Αποτυχία αποθήκευσης'));
@@ -97,6 +109,48 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
       setNotice(
         action === 'approve' ? 'Το νέο πρόγραμμα ισχύει.' : action === 'decline' ? 'Η πρόταση απορρίφθηκε.' : 'Η πρόταση αποσύρθηκε.'
       );
+    } catch (err) {
+      setError(greekError(err, 'Η απάντηση δεν στάλθηκε. Δοκιμάστε ξανά.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Στέλνει αίτημα για γιορτές και διακοπές και πετάει το μήνυμα λάθους του server.
+  const periodCall = async (method: 'POST' | 'PATCH', body: object) => {
+    const response = await fetch('/api/calendar/periods', { method, headers: await authHeaders(), body: JSON.stringify(body) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data;
+  };
+
+  const addPeriod = async (values: PeriodValues) => {
+    setNotice('');
+    if (isDemoMode) {
+      setCustody({ ...custody, periods: [...custody.periods, { ...values, id: `demo-${Date.now()}`, responded_at: new Date().toISOString() }] });
+      return;
+    }
+    const data = await periodCall('POST', { caseId, ...values });
+    setCustody(await loadCustody(caseId, false));
+    setNotice(data.pending ? 'Το αίτημα στάλθηκε. Θα ισχύσει μόλις το εγκρίνει ο άλλος γονέας.' : 'Η περίοδος αποθηκεύτηκε.');
+  };
+
+  const answerPeriod = async (id: string, action: 'approve' | 'decline' | 'cancel') => {
+    setBusy(true);
+    setNotice('');
+    setError('');
+    try {
+      if (isDemoMode) {
+        const request = custody.periodRequests.find((p) => p.id === id);
+        setCustody({
+          ...custody,
+          periodRequests: custody.periodRequests.filter((p) => p.id !== id),
+          periods: action === 'approve' && request ? [...custody.periods, { ...request, responded_at: new Date().toISOString() }] : custody.periods,
+        });
+      } else {
+        await periodCall('PATCH', { id, action });
+        setCustody(await loadCustody(caseId, false));
+      }
     } catch (err) {
       setError(greekError(err, 'Η απάντηση δεν στάλθηκε. Δοκιμάστε ξανά.'));
     } finally {
@@ -134,46 +188,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
       {notice && <Notice tone="success">{notice}</Notice>}
       {proposal?.status === 'declined' && <Notice tone="warn">Ο άλλος γονέας απέρριψε την τελευταία σας πρόταση προγράμματος.</Notice>}
 
-      {proposal?.status === 'pending' && (
-        <Surface className="space-y-3 p-4">
-          <p className="font-semibold">
-            {proposalIsMine
-              ? 'Η πρότασή σας περιμένει έγκριση'
-              : `${parentPhrase(custody, proposal.proposed_by_id, 'subject')} προτείνει νέο πρόγραμμα`}
-          </p>
-          <ul className="divide-y divide-line">
-            {DAY_NAMES.map((name, day) => {
-              const id = proposal.days[day];
-              const changed = hasSchedule && schedule[day] !== id;
-              return (
-                <li key={name} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span className={changed ? 'font-bold' : ''}>
-                    {name}
-                    {changed && ' (αλλάζει)'}
-                  </span>
-                  <span className={`min-w-20 rounded-lg px-3 py-1 text-center font-semibold ${parentTone(custody, id)}`}>
-                    {parentLabel(custody, id)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          {proposalIsMine ? (
-            <Button variant="secondary" block onClick={() => answerProposal('cancel')} disabled={busy}>
-              Απόσυρση πρότασης
-            </Button>
-          ) : (
-            <div className="flex gap-2">
-              <Button className="flex-1" onClick={() => answerProposal('approve')} disabled={busy}>
-                Αποδοχή
-              </Button>
-              <Button variant="secondary" className="flex-1" onClick={() => answerProposal('decline')} disabled={busy}>
-                Απόρριψη
-              </Button>
-            </div>
-          )}
-        </Surface>
-      )}
+      {proposal?.status === 'pending' && <ScheduleProposal custody={custody} proposal={proposal} busy={busy} onAnswer={answerProposal} />}
 
       {loading ? (
         <SkeletonList rows={4} />
@@ -201,6 +216,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
             {days.map((d) => {
               const parent = custodyParent(custody, d);
               const active = dateKey(d) === dateKey(selected);
+              const period = periodOn(custody, d);
               return (
                 <button
                   key={dateKey(d)}
@@ -209,13 +225,14 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
                     setSelected(d);
                     setNotice('');
                   }}
-                  aria-label={`${d.toLocaleDateString('el-GR')}${parent ? `, ${parentLabel(custody, parent)}` : ''}${isSwapped(d) ? ', ανταλλαγή' : ''}`}
+                  aria-label={`${d.toLocaleDateString('el-GR')}${parent ? `, ${parentLabel(custody, parent)}` : ''}${isSwapped(d) ? ', ανταλλαγή' : ''}${period ? `, ${period.title}` : ''}`}
                   aria-pressed={active}
                   className={`relative flex aspect-square items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
                     parent ? parentTone(custody, parent) : 'bg-sand text-ink'
                   } ${d < today ? 'opacity-55' : ''} ${active ? 'ring-2 ring-ink ring-offset-2' : ''}`}
                 >
                   {d.getDate()}
+                  {period && <span className="absolute top-1 left-1 h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
                   {isSwapped(d) && <ArrowLeftRight className="absolute right-0.5 bottom-0.5 h-3 w-3" aria-hidden="true" />}
                 </button>
               );
@@ -223,13 +240,19 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
           </div>
 
           {hasSchedule && (
-            <div className="mt-3 flex justify-center gap-5 border-t border-line pt-3 text-sm">
+            <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-line pt-3 text-sm">
               {parents.map((p) => (
                 <span key={p.id} className="flex items-center gap-2">
                   <span className={`h-3 w-3 rounded ${parentTone(custody, p.id)}`} aria-hidden="true" />
                   {parentLabel(custody, p.id)}
                 </span>
               ))}
+              {custody.periods.length > 0 && (
+                <span className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
+                  Γιορτές ή διακοπές
+                </span>
+              )}
             </div>
           )}
         </Surface>
@@ -241,6 +264,10 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
           <p className="mt-0.5 text-[22px] leading-7 font-bold">
             {selectedParent ? `Με ${parentPhrase(custody, selectedParent, 'object')}` : 'Χωρίς πρόγραμμα'}
           </p>
+          {periodOn(custody, selected) && <p className="text-sm text-muted">{periodOn(custody, selected)!.title}</p>}
+          {isHandover(custody, selected) && (
+            <p className="text-sm text-muted">{custody.handoverTime ? `Παράδοση στις ${custody.handoverTime}` : 'Ημέρα παράδοσης'}</p>
+          )}
           {hasSchedule &&
             selected >= today &&
             (selectedParent === custody.me ? (
@@ -255,45 +282,18 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
       )}
 
       {!loading && parents.length === 1 && <Notice>Το πρόγραμμα ορίζεται μόλις συνδεθεί ο δεύτερος γονέας.</Notice>}
-      {!loading && !draft && parents.length === 2 && proposal?.status !== 'pending' && (
-        <Button variant="secondary" block onClick={() => setDraft({ ...schedule })}>
-          {hasSchedule ? 'Αλλαγή εβδομαδιαίου προγράμματος' : 'Ορίστε το εβδομαδιαίο πρόγραμμα'}
+      {!loading && !editing && parents.length === 2 && proposal?.status !== 'pending' && (
+        <Button variant="secondary" block onClick={() => setEditing(true)}>
+          {hasSchedule ? 'Αλλαγή προγράμματος' : 'Ορίστε το εβδομαδιαίο πρόγραμμα'}
         </Button>
       )}
 
-      {draft && (
-        <Surface className="space-y-3 p-4">
-          <p className="font-semibold">Ποιος έχει το παιδί κάθε ημέρα της εβδομάδας;</p>
-          {needsApproval && <p className="text-sm text-muted">Το πρόγραμμα θα ισχύσει μόλις το εγκρίνει ο άλλος γονέας.</p>}
-          {DAY_NAMES.map((name, day) => (
-            <div key={name} className="flex items-center justify-between gap-3">
-              <span className="text-sm">{name}</span>
-              <div className="flex gap-1.5">
-                {parents.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setDraft({ ...draft, [day]: p.id })}
-                    aria-pressed={draft[day] === p.id}
-                    className={`min-h-10 min-w-20 rounded-lg px-3 text-sm font-semibold ${
-                      draft[day] === p.id ? parentTone(custody, p.id) : 'bg-sand text-muted'
-                    }`}
-                  >
-                    {parentLabel(custody, p.id)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-          <div className="flex gap-2 pt-2">
-            <Button variant="secondary" className="flex-1" onClick={() => setDraft(null)}>
-              Ακύρωση
-            </Button>
-            <Button className="flex-1" onClick={saveSchedule} disabled={busy || DAY_NAMES.some((_, day) => !draft[day])}>
-              {busy ? 'Περιμένετε...' : needsApproval ? 'Αποστολή' : 'Αποθήκευση'}
-            </Button>
-          </div>
-        </Surface>
+      {editing && (
+        <ScheduleEditor custody={custody} needsApproval={needsApproval} busy={busy} onSave={saveSchedule} onClose={() => setEditing(false)} />
+      )}
+
+      {!loading && parents.length === 2 && (
+        <HolidayPeriods custody={custody} needsApproval={needsApproval} busy={busy} onAdd={addPeriod} onAnswer={answerPeriod} />
       )}
 
       <Sheet open={swapDate !== null} title="Αίτημα ανταλλαγής" onClose={() => setSwapDate(null)}>

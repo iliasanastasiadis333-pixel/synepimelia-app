@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { swapProblem } from '@/lib/custodyDays';
 import { notify } from '@/lib/notify';
 import { admin, getCaseParents, getCustodyDays, getUserId } from '@/lib/serverCase';
+import { todayInAthens } from '@/lib/serverDates';
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 const isDate = (value: unknown): value is string =>
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
   if (!parents) return fail('Forbidden', 403);
   if (parents.length < 2) return fail('Πρέπει πρώτα να συνδεθεί ο δεύτερος γονέας.', 400);
 
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(new Date());
+  const today = todayInAthens();
   if (original_date < today || requested_date < today) return fail('Οι ημερομηνίες έχουν περάσει.', 400);
 
   try {

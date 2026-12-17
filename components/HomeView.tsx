@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { periodDates } from '@/components/calendar/HolidayPeriods';
 import { InviteCard } from '@/components/InviteCard';
 import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { List, ListRow, SectionLabel } from '@/components/ui/Surface';
-import { Custody, custodyParent, EMPTY_CUSTODY, loadCustody, parentPhrase, parentTone } from '@/lib/custody';
+import { Custody, custodyParent, EMPTY_CUSTODY, isHandover, loadCustody, parentPhrase, parentTone } from '@/lib/custody';
 import { fromKey, onDay, shortDay } from '@/lib/dates';
 import { DEMO_MOM, demoMessages } from '@/lib/demo';
-import { balance, euro, Expense, loadExpenses } from '@/lib/expenses';
+import { balance, EMPTY_LEDGER, euro, Ledger, loadLedger } from '@/lib/expenses';
 import { supabase } from '@/lib/supabaseClient';
 import { useSwaps } from '@/lib/swaps';
 
@@ -33,7 +34,7 @@ export function HomeView({
 }) {
   const [custody, setCustody] = useState<Custody>(EMPTY_CUSTODY);
   const [custodyState, setCustodyState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
   const [userId, setUserId] = useState<string | null>(null);
   const [lastMessage, setLastMessage] = useState<LastMessage | null>(null);
   const swaps = useSwaps(caseId, isDemoMode);
@@ -49,7 +50,7 @@ export function HomeView({
         console.error(err);
         setCustodyState('error');
       });
-    loadExpenses(caseId, isDemoMode).then(setExpenses).catch(console.error);
+    loadLedger(caseId, isDemoMode).then(setLedger).catch(console.error);
 
     const loadRest = async () => {
       if (isDemoMode) {
@@ -80,12 +81,14 @@ export function HomeView({
   const change = Array.from({ length: 31 }, (_, i) => addDays(today, i + 1)).find(
     (d) => custodyParent(custody, d) && custodyParent(custody, d) !== todayParent
   );
-  const b = balance(expenses, userId ?? '');
-  const toApprove = userId ? expenses.filter((e) => e.status === 'pending' && e.paid_by_id !== userId) : [];
+  const b = balance(ledger, userId ?? '');
+  const toApprove = userId ? ledger.expenses.filter((e) => e.status === 'pending' && e.paid_by_id !== userId) : [];
+  const toConfirm = userId ? ledger.settlements.filter((s) => s.status === 'pending' && s.to_id === userId) : [];
+  const periodsToAnswer = custody.periodRequests.filter((p) => p.status === 'pending' && p.proposed_by_id !== custody.me);
   const proposal = custody.proposal?.status === 'pending' ? custody.proposal : null;
   const toAnswer = proposal && proposal.proposed_by_id !== custody.me ? proposal : null;
-  const waiting = swaps.pending.length + toApprove.length + (toAnswer ? 1 : 0);
-  const swapCustody: Custody = { me: swaps.me, parents: swaps.parents, schedule: {}, swaps: [] };
+  const waiting = swaps.pending.length + toApprove.length + toConfirm.length + periodsToAnswer.length + (toAnswer ? 1 : 0);
+  const swapCustody: Custody = { ...EMPTY_CUSTODY, me: swaps.me, parents: swaps.parents };
 
   return (
     <div className="space-y-6">
@@ -107,7 +110,7 @@ export function HomeView({
                 ? 'Το πρόγραμμα που προτάθηκε περιμένει έγκριση.'
                 : 'Ορίστε το εβδομαδιαίο πρόγραμμα στο Ημερολόγιο.'
               : change
-                ? `Αλλαγή ${onDay(change)}`
+                ? `Αλλαγή ${onDay(change)}${custody.handoverTime && isHandover(custody, change) ? ` στις ${custody.handoverTime}` : ''}`
                 : 'Δεν υπάρχει αλλαγή τον επόμενο μήνα.'}
           </span>
           <span className="mt-4 grid grid-cols-7 gap-1.5">
@@ -144,6 +147,24 @@ export function HomeView({
                 onClick={() => onOpen('calendar')}
               />
             )}
+            {periodsToAnswer.map((p) => (
+              <ListRow
+                key={p.id}
+                title={p.title}
+                text={`${periodDates(p)}, από ${parentPhrase(custody, p.proposed_by_id, 'object')}`}
+                trailing={<StatusBadge status="pending">Απάντηση</StatusBadge>}
+                onClick={() => onOpen('calendar')}
+              />
+            ))}
+            {toConfirm.map((s) => (
+              <ListRow
+                key={s.id}
+                title="Επιβεβαίωση πληρωμής"
+                text={`${euro(s.amount)}, από τον άλλο γονέα`}
+                trailing={<StatusBadge status="pending">Επιβεβαίωση</StatusBadge>}
+                onClick={() => onOpen('expenses')}
+              />
+            ))}
             {swaps.pending.map((r) => (
               <ListRow
                 key={r.id}
