@@ -1,7 +1,8 @@
 'use client';
 
 import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DayActivities } from '@/components/calendar/DayActivities';
 import { HolidayPeriods, type PeriodValues } from '@/components/calendar/HolidayPeriods';
 import { ScheduleEditor } from '@/components/calendar/ScheduleEditor';
 import { ScheduleProposal } from '@/components/calendar/ScheduleProposal';
@@ -11,6 +12,7 @@ import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { Sheet } from '@/components/ui/Sheet';
 import { Surface } from '@/components/ui/Surface';
+import { type Activity, type ActivityValues, activitiesOn, loadActivities } from '@/lib/activities';
 import { authHeaders } from '@/lib/authHeaders';
 import {
   Custody,
@@ -39,15 +41,24 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
   const [swapDate, setSwapDate] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const dayCard = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadCustody(caseId, isDemoMode)
       .then(setCustody)
       .catch(() => setError('Αποτυχία φόρτωσης προγράμματος'))
       .finally(() => setLoading(false));
+  }, [caseId, isDemoMode]);
+
+  // Οι δραστηριότητες φορτώνουν χωριστά: αν αποτύχουν, το πρόγραμμα φύλαξης φαίνεται κανονικά.
+  useEffect(() => {
+    loadActivities(caseId, isDemoMode)
+      .then(setActivities)
+      .catch(() => setError('Οι δραστηριότητες του παιδιού δεν φορτώθηκαν.'));
   }, [caseId, isDemoMode]);
 
   const { parents, schedule } = custody;
@@ -158,6 +169,32 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
     }
   };
 
+  // Αποθήκευση δραστηριότητας του παιδιού (νέα ή αλλαγή). Αν αποτύχει, το μήνυμα εμφανίζεται στη φόρμα.
+  const saveActivity = async (values: ActivityValues, id?: string) => {
+    if (isDemoMode) {
+      const saved = { ...values, id: id ?? `demo-${Date.now()}` };
+      setActivities(id ? activities.map((a) => (a.id === id ? saved : a)) : [...activities, saved]);
+      return;
+    }
+    const response = await fetch('/api/activities', {
+      method: id ? 'PUT' : 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ caseId, id, ...values }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    setActivities(id ? activities.map((a) => (a.id === id ? data.activity : a)) : [...activities, data.activity]);
+  };
+
+  const deleteActivity = async (id: string) => {
+    if (!isDemoMode) {
+      const response = await fetch('/api/activities', { method: 'DELETE', headers: await authHeaders(), body: JSON.stringify({ id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+    }
+    setActivities(activities.filter((a) => a.id !== id));
+  };
+
   const sendSwap = async () => {
     if (!swapDate) return;
     setBusy(true);
@@ -217,6 +254,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
               const parent = custodyParent(custody, d);
               const active = dateKey(d) === dateKey(selected);
               const period = periodOn(custody, d);
+              const dayActivities = activitiesOn(activities, d);
               return (
                 <button
                   key={dateKey(d)}
@@ -224,8 +262,10 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
                   onClick={() => {
                     setSelected(d);
                     setNotice('');
+                    // Η κάρτα της ημέρας είναι κάτω από το ημερολόγιο· τη φέρνουμε στην οθόνη.
+                    setTimeout(() => dayCard.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
                   }}
-                  aria-label={`${d.toLocaleDateString('el-GR')}${parent ? `, ${parentLabel(custody, parent)}` : ''}${isSwapped(d) ? ', ανταλλαγή' : ''}${period ? `, ${period.title}` : ''}`}
+                  aria-label={`${d.toLocaleDateString('el-GR')}${parent ? `, ${parentLabel(custody, parent)}` : ''}${isSwapped(d) ? ', ανταλλαγή' : ''}${period ? `, ${period.title}` : ''}${dayActivities.length ? ', με δραστηριότητες' : ''}`}
                   aria-pressed={active}
                   className={`relative flex aspect-square items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
                     parent ? parentTone(custody, parent) : 'bg-sand text-ink'
@@ -234,6 +274,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
                   {d.getDate()}
                   {period && <span className="absolute top-1 left-1 h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
                   {isSwapped(d) && <ArrowLeftRight className="absolute right-0.5 bottom-0.5 h-3 w-3" aria-hidden="true" />}
+                  {dayActivities.length > 0 && <span className="absolute bottom-1 left-1 h-1 w-2.5 rounded-full bg-current" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -247,6 +288,12 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
                   {parentLabel(custody, p.id)}
                 </span>
               ))}
+              {activities.length > 0 && (
+                <span className="flex items-center gap-2">
+                  <span className="h-1 w-2.5 rounded-full bg-ink" aria-hidden="true" />
+                  Δραστηριότητες
+                </span>
+              )}
               {custody.periods.length > 0 && (
                 <span className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
@@ -259,6 +306,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
       )}
 
       {!loading && (
+        <div ref={dayCard} className="scroll-mb-24">
         <Surface className="p-4">
           <p className="text-xs font-semibold text-muted first-letter:uppercase">{longDay(selected)}</p>
           <p className="mt-0.5 text-[22px] leading-7 font-bold">
@@ -278,7 +326,9 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
             ) : (
               <p className="mt-2 text-sm text-muted">Για ανταλλαγή, διαλέξτε ημέρα που έχετε εσείς το παιδί.</p>
             ))}
+          <DayActivities date={selected} activities={activitiesOn(activities, selected)} onSave={saveActivity} onDelete={deleteActivity} />
         </Surface>
+        </div>
       )}
 
       {!loading && parents.length === 1 && <Notice>Το πρόγραμμα ορίζεται μόλις συνδεθεί ο δεύτερος γονέας.</Notice>}

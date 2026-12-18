@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Πίσω από τις μπάρες του κινητού φαίνεται το χρώμα της σελίδας, με σκούρα εικονίδια. -->
+        <item name="android:windowBackground">@color/appBackground</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
 

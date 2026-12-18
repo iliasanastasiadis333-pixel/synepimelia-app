@@ -11,6 +11,12 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
   },
 
+  android: {
+    // Από το Android 15 η εφαρμογή ζωγραφίζεται κάτω από τη μπάρα του κινητού και τα κουμπιά πλοήγησης.
+    // Με αυτό, η σελίδα μένει ανάμεσά τους και δεν κόβεται ούτε πάνω ούτε κάτω.
+    adjustMarginsForEdgeToEdge: 'auto',
+  },
+
   // Plugins configuration
   plugins: {
     SplashScreen: {

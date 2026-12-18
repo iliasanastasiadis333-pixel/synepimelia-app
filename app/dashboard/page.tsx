@@ -10,6 +10,7 @@ import { ExpenseTracker } from '@/components/ExpenseTracker';
 import { ChildInfoBank, type Child } from '@/components/ChildInfoBank';
 import { ChatView } from '@/components/ChatView';
 import { InviteCard } from '@/components/InviteCard';
+import { PullToRefresh } from '@/components/PullToRefresh';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { SkeletonList } from '@/components/ui/Loading';
@@ -198,6 +199,7 @@ export default function Dashboard() {
   // Dashboard
   return (
     <main className="min-h-screen bg-paper pb-24">
+      <PullToRefresh disabled={activeTab === 'messages'} />
       <header className="sticky top-0 z-30 bg-paper">
         <div className="mx-auto flex h-16 max-w-xl items-center gap-2 px-4">
           {isSub && (
