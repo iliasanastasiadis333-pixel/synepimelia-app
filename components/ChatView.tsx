@@ -155,11 +155,27 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
 
   useEffect(() => {
     load();
-    // Ανανέωση κάθε 15 δευτερόλεπτα ώστε να εμφανίζονται και τα μηνύματα του άλλου γονιού.
     if (isDemoMode) return;
+    // Η βάση ειδοποιεί αμέσως για κάθε νέο μήνυμα (Supabase Realtime, με το ίδιο RLS).
+    // Ξαναφορτώνουμε και όταν ανοίγει η σύνδεση ή επιστρέφει ο χρήστης στην εφαρμογή,
+    // για όσα ήρθαν στο μεταξύ. Η ανανέωση ανά 15 δευτερόλεπτα μένει ως εφεδρεία.
+    const channel = supabase
+      .channel(`messages:${caseId}:${Date.now()}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `case_id=eq.${caseId}` }, () => load())
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') load();
+      });
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     const interval = setInterval(load, 15000);
-    return () => clearInterval(interval);
-  }, [load, isDemoMode]);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      supabase.removeChannel(channel);
+    };
+  }, [load, isDemoMode, caseId]);
 
   // Κατεβαίνουμε κάτω μόνο όταν αλλάζει το τελευταίο μήνυμα, όχι όταν φορτώνουν παλαιότερα.
   const lastId = messages.at(-1)?.id;
