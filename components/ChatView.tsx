@@ -1,7 +1,9 @@
 'use client';
 
+import { Check, CheckCheck } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Attachment } from '@/components/chat/Attachment';
+import { ChildAvatar } from '@/components/child/ChildAvatar';
 import { MessageForm, type Sent } from '@/components/MessageForm';
 import { Button } from '@/components/ui/Button';
 import { TextAreaField } from '@/components/ui/Field';
@@ -19,6 +21,7 @@ type ChatMessage = {
   sender_id: string;
   created_at: string;
   flag_tone: boolean | null;
+  read_at?: string | null;
   attachment_type?: 'image' | 'audio' | null;
 };
 
@@ -39,6 +42,7 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
   const [loadError, setLoadError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const [hasOtherParent, setHasOtherParent] = useState(false);
+  const [otherName, setOtherName] = useState(isDemoMode ? 'Μπαμπάς' : '');
   const [blocked, setBlocked] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
@@ -46,6 +50,7 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
   const [reason, setReason] = useState('');
   const [files, setFiles] = useState<Record<string, { url: string; at: number }>>({});
   const fetched = useRef(new Map<string, number>());
+  const marking = useRef(false);
 
   const loadFiles = useCallback(
     async (list: ChatMessage[]) => {
@@ -87,6 +92,7 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
     if (!res.ok) return;
     const body = await res.json();
     setHasOtherParent(body.hasOtherParent);
+    setOtherName(body.otherName ?? '');
     setBlocked(body.blocked);
   }, [isDemoMode, safetyRequest]);
 
@@ -149,6 +155,18 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
       setMessages(page);
       setLoadError('');
       loadFiles(page).catch(console.error);
+
+      // Όσα έστειλε ο άλλος γονέας και βλέπουμε τώρα, σημειώνονται ως διαβασμένα.
+      const me = userData.user?.id;
+      if (me && !marking.current && document.visibilityState === 'visible' && page.some((m) => m.sender_id !== me && !m.read_at)) {
+        marking.current = true;
+        authHeaders()
+          .then((headers) => fetch('/api/messages/read', { method: 'POST', headers, body: JSON.stringify({ case_id: caseId }) }))
+          .catch(console.error)
+          .finally(() => {
+            marking.current = false;
+          });
+      }
     }
     setLoading(false);
   }, [caseId, isDemoMode, shown, loadFiles]);
@@ -161,7 +179,8 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
     // για όσα ήρθαν στο μεταξύ. Η ανανέωση ανά 15 δευτερόλεπτα μένει ως εφεδρεία.
     const channel = supabase
       .channel(`messages:${caseId}:${Date.now()}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `case_id=eq.${caseId}` }, () => load())
+      // '*': νέο μήνυμα, αλλά και η ώρα ανάγνωσης που μπήκε σε ένα δικό μας.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `case_id=eq.${caseId}` }, () => load())
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') load();
       });
@@ -202,6 +221,15 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
     ]);
   };
 
+  const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  // Κάτω από το τελευταίο δικό μας μήνυμα που διαβάστηκε γράφουμε και πότε.
+  const lastReadId = messages.findLast((m) => m.sender_id === myId && m.read_at)?.id;
+  const readLabel = (iso: string) => {
+    const date = new Date(iso);
+    const today = date.toDateString() === new Date().toDateString();
+    return `${today ? '' : `${date.toLocaleDateString('el-GR', { day: 'numeric', month: 'numeric' })} `}${timeOf(iso)}`;
+  };
+
   const dayLabel = (iso: string) => {
     const date = new Date(iso);
     if (date.toDateString() === new Date().toDateString()) return 'Σήμερα';
@@ -211,7 +239,10 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={`${typing ? 'hidden' : 'flex'} min-h-10 flex-none items-center justify-between gap-3 border-b border-line px-4 pb-1`}>
-        <p className="text-sm text-muted">Κοινό νήμα των δύο γονέων</p>
+        <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
+          {otherName && <ChildAvatar name={otherName} url={null} size={28} />}
+          <span className="truncate">{otherName || 'Κοινό νήμα των δύο γονέων'}</span>
+        </p>
         {hasOtherParent && (
           <Button variant="text" size="sm" onClick={toggleBlock}>
             {blocked ? 'Άρση αποκλεισμού' : 'Αποκλεισμός'}
@@ -265,10 +296,17 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
                     )}
                     <p className={`mt-0.5 text-right text-xs tabular-nums ${mine ? 'text-brand-200' : 'text-muted'}`}>
                       {m.flag_tone ? 'επισημάνθηκε ο τόνος · ' : ''}
-                      {new Date(m.created_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+                      {timeOf(m.created_at)}
+                      {mine &&
+                        (m.read_at ? (
+                          <CheckCheck className="ml-1 inline h-4 w-4 text-sage-300" aria-label="Διαβάστηκε" />
+                        ) : (
+                          <Check className="ml-1 inline h-4 w-4" aria-label="Στάλθηκε" />
+                        ))}
                     </p>
                   </div>
                 </div>
+                {m.id === lastReadId && <p className="pr-1 text-right text-xs text-muted">Διαβάστηκε {readLabel(m.read_at!)}</p>}
                 {!mine && !isDemoMode && (
                   <button type="button" onClick={() => setReportId(m.id)} className="ml-1 rounded-md bg-white/70 px-2 py-0.5 text-xs text-muted underline hover:text-danger">
                     Αναφορά

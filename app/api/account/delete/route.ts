@@ -16,11 +16,20 @@ const adminClient = () =>
 // Then the auth account itself is scrubbed and soft-deleted.
 // Οι φωτογραφίες και τα φωνητικά που έστειλε, από τον χώρο αρχείων.
 async function removeChatFiles(supabase: ReturnType<typeof adminClient>, userId: string) {
-  const { data: cases, error } = await supabase.from('cases').select('id').or(`parent1_id.eq.${userId},parent2_id.eq.${userId}`);
+  const { data: cases, error } = await supabase.from('cases').select('id, parent1_id, parent2_id').or(`parent1_id.eq.${userId},parent2_id.eq.${userId}`);
   if (error) return { error };
 
   const bucket = supabase.storage.from('chat-files');
-  for (const { id } of cases ?? []) {
+  for (const { id, parent1_id, parent2_id } of cases ?? []) {
+    // Η φωτογραφία του παιδιού μένει όσο υπάρχει ο άλλος γονέας· αλλιώς σβήνεται κι αυτή.
+    const otherId = parent1_id === userId ? parent2_id : parent1_id;
+    const other = otherId ? await supabase.from('profiles').select('user_id').eq('user_id', otherId).maybeSingle() : null;
+    if (other?.error) return { error: other.error };
+    if (!other?.data) {
+      const gone = await bucket.remove([`${id}/child.jpg`]);
+      if (gone.error && !/not found/i.test(gone.error.message)) return { error: gone.error };
+    }
+
     const folder = `${id}/${userId}`;
     for (;;) {
       const list = await bucket.list(folder, { limit: 100 });
@@ -39,6 +48,7 @@ async function purgeUserData(supabase: ReturnType<typeof adminClient>, userId: s
   const steps: Array<{ name: string; run: () => PromiseLike<{ error: unknown }> }> = [
     { name: 'chat_files', run: () => removeChatFiles(supabase, userId) },
     { name: 'messages', run: () => supabase.from('messages').delete().eq('sender_id', userId) },
+    { name: 'journal_notes', run: () => supabase.from('journal_notes').delete().eq('author_id', userId) },
     { name: 'device_tokens', run: () => supabase.from('device_tokens').delete().eq('user_id', userId) },
     { name: 'settlements', run: () => supabase.from('settlements').delete().or(`from_id.eq.${userId},to_id.eq.${userId}`) },
     { name: 'custody_periods', run: () => supabase.from('custody_periods').delete().eq('proposed_by_id', userId).neq('status', 'approved') },

@@ -31,6 +31,9 @@ function ActivityForm({
   const [time, setTime] = useState(activity?.start_time ?? '');
   const [note, setNote] = useState(activity?.note ?? '');
   const [repeat, setRepeat] = useState<Repeat>(activity ? (activity.weekday !== null ? 'weekly' : 'once') : 'once');
+  // Όσο δεν το αλλάξει ο χρήστης: ναι για μία ημέρα, όχι για κάθε εβδομάδα.
+  const [chosenReminder, setReminder] = useState<boolean | null>(activity ? (activity.reminder ?? false) : null);
+  const reminder = chosenReminder ?? repeat === 'once';
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,6 +66,7 @@ function ActivityForm({
             note: note.trim() || null,
             weekday: repeat === 'weekly' ? weekday : null,
             activity_date: repeat === 'once' ? day : null,
+            reminder,
           },
           activity?.id
         ),
@@ -85,6 +89,13 @@ function ActivityForm({
       {repeat === 'weekly' && <p className="-mt-2 text-sm text-muted">Θα εμφανίζεται {WEEKDAY_EVERY[weekday]}.</p>}
       <TextField label="Ώρα (προαιρετικά)" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
       <TextAreaField label="Σημείωση (προαιρετικά)" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+      <label className="flex items-start gap-3">
+        <input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-ink" />
+        <span>
+          <span className="block font-semibold">Υπενθύμιση την προηγούμενη μέρα</span>
+          <span className="block text-sm text-muted">Ειδοποίηση στο κινητό και των δύο γονέων το απόγευμα.</span>
+        </span>
+      </label>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onClose} disabled={busy}>

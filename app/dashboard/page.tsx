@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, CalendarDays, FileText, FolderHeart, House, LayoutGrid, MessageCircle, Settings, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarDays, FileDown, FileText, FolderHeart, House, LayoutGrid, MessageCircle, NotebookPen, Settings, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
@@ -8,10 +8,14 @@ import { CalendarSection, type CalendarView } from '@/components/CalendarSection
 import { HomeView, type HomeTarget } from '@/components/HomeView';
 import { ExpenseTracker } from '@/components/ExpenseTracker';
 import { ChildInfoBank, type Child } from '@/components/ChildInfoBank';
+import { ChildAvatar } from '@/components/child/ChildAvatar';
 import { ChatView } from '@/components/ChatView';
 import { useKeyboardOpen } from '@/components/chat/useKeyboardOpen';
 import { InviteCard } from '@/components/InviteCard';
 import { PullToRefresh } from '@/components/PullToRefresh';
+import { ExportReport } from '@/components/ExportReport';
+import { Journal } from '@/components/Journal';
+import { QuickAdd, type QuickAction } from '@/components/QuickAdd';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { SkeletonList } from '@/components/ui/Loading';
@@ -21,7 +25,7 @@ import { DEMO_ACCOUNT, DEMO_CHILD } from '@/lib/demo';
 import { greekError } from '@/lib/errors';
 import { registerPush, unregisterPush } from '@/lib/push';
 
-type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'infobank' | 'account';
+type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'infobank' | 'journal' | 'export' | 'account';
 
 const SECTION_LABELS: Record<Section, string> = {
   home: 'Αρχική',
@@ -30,6 +34,8 @@ const SECTION_LABELS: Record<Section, string> = {
   messages: 'Μηνύματα',
   more: 'Περισσότερα',
   infobank: 'Φάκελος παιδιού',
+  journal: 'Οι σημειώσεις μου',
+  export: 'Εξαγωγή σε PDF',
   account: 'Λογαριασμός',
 };
 
@@ -40,13 +46,17 @@ const SECTION_ICONS: Record<Section, typeof MessageCircle> = {
   messages: MessageCircle,
   more: LayoutGrid,
   infobank: FolderHeart,
+  journal: NotebookPen,
+  export: FileDown,
   account: Settings,
 };
 
 const TABS: Section[] = ['home', 'calendar', 'expenses', 'messages', 'more'];
-const MORE: Section[] = ['infobank', 'account'];
+const MORE: Section[] = ['infobank', 'journal', 'export', 'account'];
 const MORE_TEXT: Partial<Record<Section, string>> = {
-  infobank: 'ΑΜΚΑ, ΑΦΜ, ταυτότητα, ομάδα αίματος',
+  infobank: 'Φωτογραφία, στοιχεία, υγεία, τηλέφωνα',
+  journal: 'Προσωπικές, τις βλέπετε μόνο εσείς',
+  export: 'Αναφορά για δικηγόρο ή δικαστήριο',
   account: 'Τα στοιχεία σας, απόρρητο, αποσύνδεση',
 };
 const ROLE_LABELS = { mother: 'Μητέρα', father: 'Πατέρας' };
@@ -75,6 +85,8 @@ export default function Dashboard() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const keyboardOpen = useKeyboardOpen();
+  // Από το «+» της αρχικής: η οθόνη ανοίγει κατευθείαν τη νέα φόρμα.
+  const [startNew, setStartNew] = useState(false);
 
   // Check if user is logged in on mount
   useEffect(() => {
@@ -189,6 +201,7 @@ export default function Dashboard() {
   const typingInChat = isChat && keyboardOpen;
 
   const openSection = (s: Section) => {
+    setStartNew(false);
     if (s === 'calendar') setCalendarView('month');
     setActiveTab(s);
     window.scrollTo(0, 0);
@@ -196,9 +209,16 @@ export default function Dashboard() {
 
   // Από την αρχική: τα αιτήματα ανταλλαγής ζουν μέσα στο ημερολόγιο.
   const openFromHome = (target: HomeTarget) => {
+    setStartNew(false);
     setCalendarView(target === 'swaps' ? 'requests' : 'month');
     setActiveTab(target === 'swaps' ? 'calendar' : target);
     window.scrollTo(0, 0);
+  };
+
+  const quickAdd = (action: QuickAction) => {
+    const section: Section = action === 'expense' ? 'expenses' : action === 'message' ? 'messages' : action === 'note' ? 'journal' : 'calendar';
+    openSection(section);
+    setStartNew(action === 'expense' || action === 'note');
   };
 
   // Dashboard
@@ -248,7 +268,10 @@ export default function Dashboard() {
             {activeTab === 'calendar' && (
               <CalendarSection caseId={caseId} isDemoMode={isDemoMode} view={calendarView} onViewChange={setCalendarView} />
             )}
-            {activeTab === 'expenses' && <ExpenseTracker caseId={caseId} />}
+            {activeTab === 'expenses' && <ExpenseTracker caseId={caseId} startNew={startNew} />}
+            {activeTab === 'journal' && <Journal caseId={caseId} isDemoMode={isDemoMode} startNew={startNew} />}
+            {activeTab === 'export' && <ExportReport caseId={caseId} isDemoMode={isDemoMode} />}
+            {activeTab === 'home' && <QuickAdd onPick={quickAdd} />}
             {activeTab === 'messages' && <ChatView caseId={caseId} isDemoMode={isDemoMode} typing={typingInChat} />}
             {activeTab === 'infobank' && <ChildInfoBank caseId={caseId} child={child} />}
             {activeTab === 'more' && (
@@ -270,10 +293,13 @@ export default function Dashboard() {
             {activeTab === 'account' && (
               <div className="space-y-6">
                 {account && (
-                  <Surface className="p-4">
-                    <p className="text-lg font-bold break-words">{account.name || 'Χωρίς όνομα'}</p>
-                    {account.role && <p className="text-sm text-muted">{ROLE_LABELS[account.role]}</p>}
-                    <p className="mt-1 text-sm break-all text-muted">{account.email}</p>
+                  <Surface className="flex items-center gap-4 p-4">
+                    <ChildAvatar name={account.name || account.email} url={null} size={56} />
+                    <div className="min-w-0">
+                      <p className="text-lg font-bold break-words">{account.name || 'Χωρίς όνομα'}</p>
+                      {account.role && <p className="text-sm text-muted">{ROLE_LABELS[account.role]}</p>}
+                      <p className="mt-1 text-sm break-all text-muted">{account.email}</p>
+                    </div>
                   </Surface>
                 )}
                 <InviteCard caseId={caseId} isDemoMode={isDemoMode} />
@@ -294,7 +320,7 @@ export default function Dashboard() {
                   <Surface className="space-y-3 p-4">
                     <h2 className="font-semibold">Διαγραφή λογαριασμού</h2>
                     <p className="text-sm text-muted">
-                      Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα (και οι φωτογραφίες και τα φωνητικά), τα έξοδα και τα αιτήματα που δεν εγκρίθηκαν. Το
+                      Διαγράφονται ο λογαριασμός σας, το όνομά σας, τα μηνύματα (και οι φωτογραφίες και τα φωνητικά), τα έξοδα, οι σημειώσεις σας και τα αιτήματα που δεν εγκρίθηκαν. Το
                       πρόγραμμα φύλαξης και οι εγκεκριμένες ανταλλαγές παραμένουν ως ιστορικό για τον άλλο γονέα.
                     </p>
                     <TextField

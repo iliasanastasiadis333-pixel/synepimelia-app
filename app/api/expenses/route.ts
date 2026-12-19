@@ -9,7 +9,7 @@ import { todayInAthens } from '@/lib/serverDates';
 const BUCKET = 'chat-files';
 const MAX_BYTES = 4 * 1024 * 1024;
 const CATEGORIES = ['Education', 'Healthcare', 'Activities', 'Clothing', 'Food', 'Other'];
-const COLUMNS = 'id, case_id, description, amount, category, paid_by_id, status, approved_by_id, expense_date, receipt_path, created_at';
+const COLUMNS = 'id, case_id, description, amount, category, paid_by_id, status, approved_by_id, expense_date, receipt_path, other_share, created_at';
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 const signedOut = () => fail('Η σύνδεσή σας έληξε. Συνδεθείτε ξανά.', 401);
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-// POST (FormData) { case_id | id, description, amount, category, date, receipt?, remove_receipt? }
+// POST (FormData) { case_id | id, description, amount, category, date, other_share?, receipt?, remove_receipt? }
 // Χωρίς id δημιουργεί νέο έξοδο, με id το διορθώνει και ξαναζητά έγκριση.
 export async function POST(request: NextRequest) {
   const userId = await getUserId(request);
@@ -69,6 +69,8 @@ export async function POST(request: NextRequest) {
   const category = String(form.get('category') ?? 'Other');
   const date = String(form.get('date') ?? '');
   const receipt = form.get('receipt');
+  const otherShare = Number(form.get('other_share') ?? 50);
+  if (!Number.isInteger(otherShare) || otherShare < 0 || otherShare > 100) return fail('Το ποσοστό δεν είναι έγκυρο.', 400);
 
   if (!description) return fail('Γράψτε τι πληρώσατε.', 400);
   if (!(amount >= 0.01 && amount < 1000000)) return fail('Το ποσό δεν είναι έγκυρο.', 400);
@@ -101,7 +103,7 @@ export async function POST(request: NextRequest) {
 
     const previous = found?.expense.receipt_path ?? null;
     const receipt_path = uploaded ?? (form.get('remove_receipt') === 'true' ? null : previous);
-    const values = { description, amount, category: CATEGORIES.includes(category) ? category : 'Other', expense_date: date, receipt_path };
+    const values = { description, amount, category: CATEGORIES.includes(category) ? category : 'Other', expense_date: date, receipt_path, other_share: otherShare };
 
     // Το neq('status', 'approved') δεν αφήνει διόρθωση αν εγκρίθηκε στο μεταξύ.
     const result = found
@@ -127,13 +129,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PATCH { id, action: 'approve' | 'reject', amount } : amount = το ποσό που είδε όποιος απαντά.
+// PATCH { id, action: 'approve' | 'reject', amount, share } : το ποσό και το ποσοστό που είδε όποιος απαντά.
 export async function PATCH(request: NextRequest) {
   const userId = await getUserId(request);
   if (!userId) return signedOut();
 
   const body = await request.json().catch(() => null);
-  const { id, action, amount } = body ?? {};
+  const { id, action, amount, share } = body ?? {};
   if (typeof id !== 'string' || (action !== 'approve' && action !== 'reject')) return fail('Μη έγκυρη απάντηση.', 400);
 
   const found = await findExpense(id, userId);
@@ -141,7 +143,7 @@ export async function PATCH(request: NextRequest) {
   const { expense } = found;
   if (expense.paid_by_id === userId) return fail('Μόνο ο άλλος γονέας μπορεί να απαντήσει.', 403);
   if (expense.status !== 'pending') return fail('Το έξοδο έχει ήδη απαντηθεί.', 409);
-  if (Number(expense.amount) !== amount) return fail('Το έξοδο άλλαξε στο μεταξύ. Δείτε το ξανά.', 409);
+  if (Number(expense.amount) !== amount || (share !== undefined && share !== expense.other_share)) return fail('Το έξοδο άλλαξε στο μεταξύ. Δείτε το ξανά.', 409);
 
   const status = action === 'approve' ? 'approved' : 'rejected';
   const { data, error } = await admin
@@ -154,6 +156,7 @@ export async function PATCH(request: NextRequest) {
     .eq('id', id)
     .eq('status', 'pending')
     .eq('amount', expense.amount)
+    .eq('other_share', expense.other_share)
     .select('id');
   if (error) {
     console.error('Expense respond failed:', error);

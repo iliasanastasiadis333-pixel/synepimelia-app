@@ -7,7 +7,7 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { dateKey } from '@/lib/custodyDays';
 import { greekError } from '@/lib/errors';
-import { CATEGORIES, type Expense } from '@/lib/expenses';
+import { CATEGORIES, euro, type Expense } from '@/lib/expenses';
 import { shrinkPhoto } from '@/lib/media';
 
 export interface ExpenseValues {
@@ -17,15 +17,20 @@ export interface ExpenseValues {
   date: string;
   receipt: Blob | null; // νέα φωτογραφία απόδειξης
   removeReceipt: boolean;
+  otherShare: number; // % που αναλογεί στον άλλο γονέα
 }
+
+const SHARES = [0, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100];
 
 // Νέο έξοδο ή διόρθωση υπάρχοντος.
 export function ExpenseForm({
   expense,
+  defaultShare = 50,
   onSave,
   onClose,
 }: {
   expense: Expense | null;
+  defaultShare?: number;
   onSave: (values: ExpenseValues) => Promise<void>;
   onClose: () => void;
 }) {
@@ -36,6 +41,7 @@ export function ExpenseForm({
   const [date, setDate] = useState(expense ? (expense.expense_date ?? dateKey(new Date(expense.created_at))) : today);
   const [receipt, setReceipt] = useState<{ blob: Blob; url: string } | null>(null);
   const [removeReceipt, setRemoveReceipt] = useState(false);
+  const [share, setShare] = useState(expense?.other_share ?? defaultShare);
   const [missing, setMissing] = useState<{ description?: string; amount?: string; date?: string }>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,7 +80,7 @@ export function ExpenseForm({
     setBusy(true);
     setError('');
     try {
-      await onSave({ description: description.trim(), amount: value, category, date, receipt: receipt?.blob ?? null, removeReceipt });
+      await onSave({ description: description.trim(), amount: value, category, date, receipt: receipt?.blob ?? null, removeReceipt, otherShare: share });
     } catch (err) {
       setError(greekError(err, 'Αποτυχία αποθήκευσης εξόδου'));
       setBusy(false);
@@ -96,6 +102,18 @@ export function ExpenseForm({
         onChange={(e) => setAmount(e.target.value)}
       />
       <TextField label="Πότε πληρώσατε" type="date" max={today} value={date} error={missing.date} onChange={(e) => setDate(e.target.value)} />
+      <SelectField
+        label="Πόσο αναλογεί στον άλλο γονέα"
+        hint={Number(amount) > 0 ? `Από τα ${euro(Number(amount))}, ${euro((Number(amount) * share) / 100)}.` : undefined}
+        value={share}
+        onChange={(e) => setShare(Number(e.target.value))}
+      >
+        {(SHARES.includes(share) ? SHARES : [...SHARES, share].sort((a, b) => a - b)).map((value) => (
+          <option key={value} value={value}>
+            {value}%{value === 50 ? ' (στη μέση)' : ''}
+          </option>
+        ))}
+      </SelectField>
       <SelectField label="Κατηγορία" value={category} onChange={(e) => setCategory(e.target.value)}>
         {Object.entries(CATEGORIES).map(([key, value]) => (
           <option key={key} value={key}>

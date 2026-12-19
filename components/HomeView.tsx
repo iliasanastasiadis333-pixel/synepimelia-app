@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import { periodDates } from '@/components/calendar/HolidayPeriods';
 import { InviteCard } from '@/components/InviteCard';
+import { ChildAvatar } from '@/components/child/ChildAvatar';
 import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { List, ListRow, SectionLabel } from '@/components/ui/Surface';
 import { Custody, custodyParent, EMPTY_CUSTODY, isHandover, loadCustody, parentPhrase, parentTone } from '@/lib/custody';
 import { fromKey, onDay, shortDay } from '@/lib/dates';
+import { loadChildPhoto } from '@/lib/childPhoto';
 import { DEMO_MOM, demoMessages } from '@/lib/demo';
 import { balance, EMPTY_LEDGER, euro, Ledger, loadLedger } from '@/lib/expenses';
 import { supabase } from '@/lib/supabaseClient';
@@ -37,6 +39,7 @@ export function HomeView({
   const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
   const [userId, setUserId] = useState<string | null>(null);
   const [lastMessage, setLastMessage] = useState<LastMessage | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
   const swaps = useSwaps(caseId, isDemoMode);
 
   useEffect(() => {
@@ -51,6 +54,7 @@ export function HomeView({
         setCustodyState('error');
       });
     loadLedger(caseId, isDemoMode).then(setLedger).catch(console.error);
+    if (!isDemoMode) loadChildPhoto(caseId).then(setPhoto).catch(console.error);
 
     const loadRest = async () => {
       if (isDemoMode) {
@@ -91,7 +95,7 @@ export function HomeView({
   const swapCustody: Custody = { ...EMPTY_CUSTODY, me: swaps.me, parents: swaps.parents };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16">
       <InviteCard caseId={caseId} isDemoMode={isDemoMode} />
 
       {custodyState === 'loading' ? (
@@ -99,12 +103,17 @@ export function HomeView({
       ) : custodyState === 'error' ? (
         <Notice tone="error">Δεν φορτώθηκε το πρόγραμμα. Ανοίξτε ξανά την εφαρμογή.</Notice>
       ) : (
-        <button type="button" onClick={() => onOpen('calendar')} className="block w-full rounded-2xl border border-line bg-white p-4 text-left">
-          <span className="block text-xs font-semibold text-muted">{childName ? `${childName} · σήμερα${todayParent ? ' με' : ''}` : todayParent ? 'Σήμερα το παιδί είναι με' : 'Σήμερα'}</span>
-          <span className="mt-0.5 block text-[32px] leading-tight font-bold">
+        <button type="button" onClick={() => onOpen('calendar')} className="relative block w-full rounded-2xl border border-line bg-white p-4 text-left">
+          {childName && (
+            <span className="absolute top-4 right-4">
+              <ChildAvatar name={childName} url={photo} />
+            </span>
+          )}
+          <span className={`block text-xs font-semibold text-muted ${childName ? 'pr-20' : ''}`}>{childName ? `${childName} · σήμερα${todayParent ? ' με' : ''}` : todayParent ? 'Σήμερα το παιδί είναι με' : 'Σήμερα'}</span>
+          <span className={`mt-0.5 block text-[32px] leading-tight font-bold ${childName ? 'pr-20' : ''}`}>
             {todayParent ? parentPhrase(custody, todayParent, 'object') : 'Χωρίς πρόγραμμα'}
           </span>
-          <span className="mt-0.5 block text-sm text-muted">
+          <span className={`mt-0.5 block text-sm text-muted ${childName ? 'pr-20' : ''}`}>
             {!todayParent
               ? proposal
                 ? 'Το πρόγραμμα που προτάθηκε περιμένει έγκριση.'

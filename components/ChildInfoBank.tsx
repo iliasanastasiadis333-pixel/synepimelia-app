@@ -2,11 +2,13 @@
 
 import { Check, Copy, Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ChildPhoto } from '@/components/child/ChildPhoto';
+import { Contacts } from '@/components/child/Contacts';
 import { Button } from '@/components/ui/Button';
-import { SelectField, TextField } from '@/components/ui/Field';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
 import { SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
-import { List, Surface } from '@/components/ui/Surface';
+import { List, SectionLabel, Surface } from '@/components/ui/Surface';
 import { fromKey } from '@/lib/dates';
 import { isDemo } from '@/lib/demo';
 import { supabase } from '@/lib/supabaseClient';
@@ -21,9 +23,13 @@ interface ChildInfo {
   afm: string;
   documentId: string;
   bloodType: string;
+  allergies: string;
+  medications: string;
+  clothingSize: string;
+  shoeSize: string;
 }
 
-const EMPTY: ChildInfo = { amka: '', afm: '', documentId: '', bloodType: '' };
+const EMPTY: ChildInfo = { amka: '', afm: '', documentId: '', bloodType: '', allergies: '', medications: '', clothingSize: '', shoeSize: '' };
 
 const BLOOD_TYPES = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -32,6 +38,10 @@ const FIELDS: { key: keyof ChildInfo; label: string; copyable: boolean }[] = [
   { key: 'afm', label: 'ΑΦΜ', copyable: true },
   { key: 'documentId', label: 'Ταυτότητα ή διαβατήριο', copyable: true },
   { key: 'bloodType', label: 'Ομάδα αίματος', copyable: false },
+  { key: 'allergies', label: 'Αλλεργίες', copyable: false },
+  { key: 'medications', label: 'Φάρμακα', copyable: false },
+  { key: 'clothingSize', label: 'Νούμερο ρούχων', copyable: false },
+  { key: 'shoeSize', label: 'Νούμερο παπουτσιών', copyable: false },
 ];
 
 export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child | null }) {
@@ -53,7 +63,7 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
     (async () => {
       const { data, error: loadError } = await supabase
         .from('child_info')
-        .select('amka, afm, document_id, blood_type')
+        .select('amka, afm, document_id, blood_type, allergies, medications, clothing_size, shoe_size')
         .eq('case_id', caseId)
         .maybeSingle();
 
@@ -66,6 +76,10 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
           afm: data.afm ?? '',
           documentId: data.document_id ?? '',
           bloodType: data.blood_type ?? '',
+          allergies: data.allergies ?? '',
+          medications: data.medications ?? '',
+          clothingSize: data.clothing_size ?? '',
+          shoeSize: data.shoe_size ?? '',
         };
         setInfo(loaded);
         setDraft(loaded);
@@ -102,6 +116,10 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
             afm: draft.afm.trim() || null,
             document_id: draft.documentId.trim() || null,
             blood_type: draft.bloodType || null,
+            allergies: draft.allergies.trim() || null,
+            medications: draft.medications.trim() || null,
+            clothing_size: draft.clothingSize.trim() || null,
+            shoe_size: draft.shoeSize.trim() || null,
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'case_id' }
@@ -129,6 +147,8 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
     <div className="space-y-4">
       {savedNote && <Notice tone="success">{savedNote}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+
+      <ChildPhoto caseId={caseId} name={child?.name || 'Παιδί'} isDemoMode={isDemoMode} />
 
       {child?.name && (
         <div className="px-1">
@@ -159,11 +179,15 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
                 </option>
               ))}
             </SelectField>
+            <TextAreaField label="Αλλεργίες" rows={2} maxLength={500} value={draft.allergies} onChange={(e) => setDraft({ ...draft, allergies: e.target.value })} />
+            <TextAreaField label="Φάρμακα" rows={2} maxLength={500} value={draft.medications} onChange={(e) => setDraft({ ...draft, medications: e.target.value })} />
+            <TextField label="Νούμερο ρούχων" maxLength={30} value={draft.clothingSize} onChange={(e) => setDraft({ ...draft, clothingSize: e.target.value })} />
+            <TextField label="Νούμερο παπουτσιών" maxLength={30} value={draft.shoeSize} onChange={(e) => setDraft({ ...draft, shoeSize: e.target.value })} />
 
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none accent-ink" />
               <span>
-                Συναινώ να αποθηκευτούν αυτά τα ευαίσθητα στοιχεία του παιδιού στη βάση της εφαρμογής, και να είναι ορατά μόνο σε εμένα και στον
+                Συναινώ να αποθηκευτούν αυτά τα ευαίσθητα στοιχεία του παιδιού (και στοιχεία υγείας) στη βάση της εφαρμογής, και να είναι ορατά μόνο σε εμένα και στον
                 άλλο γονέα της υπόθεσης. Μπορώ να τα διαγράψω ή να ζητήσω τη διαγραφή τους ανά πάσα στιγμή.
               </span>
             </label>
@@ -180,6 +204,7 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
         </Surface>
       ) : (
         <>
+          <SectionLabel>Στοιχεία</SectionLabel>
           <List>
             {FIELDS.map(({ key, label, copyable }) => (
               <li key={key} className="flex min-h-16 items-center gap-3 px-4 py-3">
@@ -207,7 +232,7 @@ export function ChildInfoBank({ caseId, child }: { caseId: string; child: Child 
         </>
       )}
 
-      <p className="px-1 text-sm text-muted">Επαφές ανάγκης και αρχείο εγγράφων: σύντομα.</p>
+      <Contacts caseId={caseId} isDemoMode={isDemoMode} />
     </div>
   );
 }

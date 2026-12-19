@@ -9,6 +9,7 @@ export interface Activity {
   activity_date: string | null; // YYYY-MM-DD
   start_time: string | null; // HH:MM
   note: string | null;
+  reminder?: boolean; // ειδοποίηση την προηγούμενη μέρα
 }
 
 export type ActivityValues = Omit<Activity, 'id'>;
@@ -32,7 +33,7 @@ const inDays = (n: number) => dateKey(new Date(Date.now() + 86400000 * n));
 export const DEMO_ACTIVITIES: Activity[] = [
   { id: 'demo-a1', title: 'Ποδόσφαιρο', weekday: 1, activity_date: null, start_time: '17:30', note: 'Φέρνει μπάλα και παπούτσια' },
   { id: 'demo-a2', title: 'Αγγλικά', weekday: 3, activity_date: null, start_time: '16:00', note: null },
-  { id: 'demo-a3', title: 'Παιδίατρος', weekday: null, activity_date: inDays(3), start_time: '10:30', note: 'Να πάρουμε το βιβλιάριο υγείας' },
+  { id: 'demo-a3', title: 'Παιδίατρος', weekday: null, activity_date: inDays(3), start_time: '10:30', note: 'Να πάρουμε το βιβλιάριο υγείας', reminder: true },
 ];
 
 export async function loadActivities(caseId: string, demo: boolean): Promise<Activity[]> {

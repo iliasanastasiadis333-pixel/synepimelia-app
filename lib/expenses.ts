@@ -1,5 +1,6 @@
 import { Bus, GraduationCap, HeartPulse, Shirt, Utensils, Tag } from 'lucide-react';
 import { authHeaders } from '@/lib/authHeaders';
+import { CATEGORY_LABELS } from '@/lib/categories';
 import { dateKey } from '@/lib/custodyDays';
 import { DEMO_DAD, DEMO_MOM } from '@/lib/demo';
 
@@ -13,6 +14,7 @@ export interface Expense {
   created_at: string;
   expense_date?: string | null; // τα παλιά έξοδα δεν έχουν
   has_receipt?: boolean;
+  other_share?: number; // % που αναλογεί σε όποιον ΔΕΝ πλήρωσε (προεπιλογή 50)
   approved_by_id?: string | null;
 }
 
@@ -36,12 +38,12 @@ export interface Ledger {
 export const EMPTY_LEDGER: Ledger = { me: '', expenses: [], settlements: [] };
 
 export const CATEGORIES: Record<string, { label: string; Icon: typeof Tag }> = {
-  Education: { label: 'Εκπαίδευση', Icon: GraduationCap },
-  Healthcare: { label: 'Υγεία', Icon: HeartPulse },
-  Activities: { label: 'Δραστηριότητες', Icon: Bus },
-  Clothing: { label: 'Ένδυση', Icon: Shirt },
-  Food: { label: 'Τροφή', Icon: Utensils },
-  Other: { label: 'Άλλα', Icon: Tag },
+  Education: { label: CATEGORY_LABELS.Education, Icon: GraduationCap },
+  Healthcare: { label: CATEGORY_LABELS.Healthcare, Icon: HeartPulse },
+  Activities: { label: CATEGORY_LABELS.Activities, Icon: Bus },
+  Clothing: { label: CATEGORY_LABELS.Clothing, Icon: Shirt },
+  Food: { label: CATEGORY_LABELS.Food, Icon: Utensils },
+  Other: { label: CATEGORY_LABELS.Other, Icon: Tag },
 };
 
 export const euro = (n: number) => n.toLocaleString('el-GR', { style: 'currency', currency: 'EUR' });
@@ -83,16 +85,25 @@ export async function loadLedger(caseId: string, demo: boolean): Promise<Ledger>
   return { me: data.me, expenses: data.expenses, settlements: data.settlements };
 }
 
-// Τα εγκεκριμένα έξοδα μοιράζονται στη μέση και οι επιβεβαιωμένες πληρωμές τα εξοφλούν.
+// Το μερίδιό μου σε ένα έξοδο, από 0 έως 100.
+export const myShare = (e: Expense, userId: string) => (e.paid_by_id === userId ? 100 - (e.other_share ?? 50) : (e.other_share ?? 50));
+
+// Κάθε εγκεκριμένο έξοδο μοιράζεται με το ποσοστό του και οι επιβεβαιωμένες πληρωμές το εξοφλούν.
 export function balance({ expenses, settlements }: Pick<Ledger, 'expenses' | 'settlements'>, userId: string) {
   let mine = 0;
   let other = 0;
+  let difference = 0;
   for (const e of expenses) {
     if (e.status !== 'approved') continue;
-    if (e.paid_by_id === userId) mine += e.amount;
-    else other += e.amount;
+    const share = (e.other_share ?? 50) / 100;
+    if (e.paid_by_id === userId) {
+      mine += e.amount;
+      difference += e.amount * share;
+    } else {
+      other += e.amount;
+      difference -= e.amount * share;
+    }
   }
-  let difference = (mine - other) / 2;
   for (const s of settlements) {
     if (s.status !== 'confirmed') continue;
     if (s.from_id === userId) difference += s.amount;

@@ -7,7 +7,7 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 const signedOut = () => fail('Η σύνδεσή σας έληξε. Συνδεθείτε ξανά.', 401);
 
 const MAX_PER_CASE = 80;
-const COLUMNS = 'id, title, weekday, activity_date, start_time, note';
+const COLUMNS = 'id, title, weekday, activity_date, start_time, note, reminder';
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value));
 
@@ -33,6 +33,7 @@ function readFields(body: Record<string, unknown> | null) {
       note: note || null,
       weekday: weekly ? (weekday as number) : null,
       activity_date: weekly ? null : (date as string),
+      reminder: body?.reminder === true,
     },
   };
 }
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ activities: data });
 }
 
-// POST { caseId, title, start_time?, note?, weekday | activity_date }
+// POST { caseId, title, start_time?, note?, reminder?, weekday | activity_date }
 export async function POST(request: NextRequest) {
   const userId = await getUserId(request);
   if (!userId) return signedOut();

@@ -61,7 +61,8 @@ export async function GET(request: NextRequest) {
     .eq('blocker_id', userId);
   if (error) return failed(error);
 
-  return NextResponse.json({ hasOtherParent: !!otherId, blocked: data.length > 0 });
+  const profile = otherId ? await supabase.from('profiles').select('full_name').eq('user_id', otherId).maybeSingle() : null;
+  return NextResponse.json({ hasOtherParent: !!otherId, otherName: profile?.data?.full_name ?? '', blocked: data.length > 0 });
 }
 
 export async function POST(request: NextRequest) {

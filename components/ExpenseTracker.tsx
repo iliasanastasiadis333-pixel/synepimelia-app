@@ -22,6 +22,7 @@ import {
   Expense,
   Ledger,
   loadLedger,
+  myShare,
   paidOn,
   Settlement,
 } from '@/lib/expenses';
@@ -50,12 +51,12 @@ async function send(url: string, method: string, body?: FormData | object) {
   if (!response.ok) throw new Error(data.error);
 }
 
-export function ExpenseTracker({ caseId }: { caseId: string }) {
+export function ExpenseTracker({ caseId, startNew = false }: { caseId: string; startNew?: boolean }) {
   const [isDemoMode] = useState(isDemo);
   const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState<Expense | 'new' | null>(null);
+  const [editing, setEditing] = useState<Expense | 'new' | null>(startNew ? 'new' : null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<{ id: string; url: string } | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
@@ -84,6 +85,9 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
   const { me, expenses, settlements } = ledger;
   const balance = computeBalance(ledger, me);
   const open = expenses.find((e) => e.id === openId) ?? null;
+  // Το νέο έξοδο ξεκινά με την αναλογία του τελευταίου εγκεκριμένου.
+  const lastApproved = expenses.find((e) => e.status === 'approved');
+  const defaultShare = lastApproved ? 100 - myShare(lastApproved, me) : 50;
   const needsMe = (e: Expense) => e.status === 'pending' && e.paid_by_id !== me;
   const toApprove = expenses.filter(needsMe);
   const toConfirm = settlements.filter((s) => s.status === 'pending' && s.to_id === me);
@@ -127,7 +131,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
 
   const save = async (values: ExpenseValues) => {
     const existing = editing === 'new' ? null : editing;
-    const fields = { description: values.description, amount: values.amount, category: values.category, expense_date: values.date };
+    const fields = { description: values.description, amount: values.amount, category: values.category, expense_date: values.date, other_share: values.otherShare };
     await run(
       (current) => {
         const has_receipt = values.receipt ? true : values.removeReceipt ? false : !!existing?.has_receipt;
@@ -147,6 +151,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
         form.set('amount', String(values.amount));
         form.set('category', values.category);
         form.set('date', values.date);
+        form.set('other_share', String(values.otherShare));
         if (values.receipt) form.set('receipt', values.receipt);
         if (values.removeReceipt) form.set('remove_receipt', 'true');
         return send('/api/expenses', 'POST', form);
@@ -167,7 +172,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
         ...current,
         expenses: current.expenses.map((e) => (e.id === expense.id ? { ...e, status: action === 'approve' ? 'approved' : 'rejected' } : e)),
       }),
-      () => send('/api/expenses', 'PATCH', { id: expense.id, action, amount: expense.amount }),
+      () => send('/api/expenses', 'PATCH', { id: expense.id, action, amount: expense.amount, share: expense.other_share }),
       'Η απάντηση δεν στάλθηκε.'
     );
 
@@ -239,6 +244,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
           <span className="block truncate font-semibold">{expense.description}</span>
           <span className="flex items-center gap-1 text-sm text-muted">
             {expense.paid_by_id === me ? 'Εσείς' : 'Άλλος γονέας'} · {day(paidOn(expense))}
+            {(expense.other_share ?? 50) !== 50 && ` · σας αναλογεί ${myShare(expense, me)}%`}
             {expense.has_receipt && <Paperclip className="h-3.5 w-3.5" aria-label="με απόδειξη" />}
           </span>
         </span>
@@ -294,7 +300,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
             <dd className="font-semibold tabular-nums">{euro(balance.other)}</dd>
           </div>
         </dl>
-        <p className="mt-3 text-xs text-muted">Τα εγκεκριμένα έξοδα μοιράζονται στη μέση και οι πληρωμές τα εξοφλούν.</p>
+        <p className="mt-3 text-xs text-muted">Κάθε εγκεκριμένο έξοδο μοιράζεται με το ποσοστό του και οι πληρωμές το εξοφλούν.</p>
         {balance.difference !== 0 && (
           <Button variant="secondary" block className="mt-3" onClick={() => setSettling(owedToMe ? 'received' : 'paid')}>
             <Banknote className="h-5 w-5" aria-hidden="true" />
@@ -391,7 +397,7 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
       )}
 
       <Sheet open={editing !== null} title={editing === 'new' ? 'Νέο έξοδο' : 'Διόρθωση εξόδου'} onClose={() => setEditing(null)}>
-        <ExpenseForm expense={editing === 'new' ? null : editing} onSave={save} onClose={() => setEditing(null)} />
+        <ExpenseForm expense={editing === 'new' ? null : editing} defaultShare={defaultShare} onSave={save} onClose={() => setEditing(null)} />
       </Sheet>
 
       <Sheet open={settling !== null} title={settling === 'received' ? 'Έλαβα χρήματα' : 'Πλήρωσα τον άλλο γονέα'} onClose={() => setSettling(null)}>
@@ -408,6 +414,9 @@ export function ExpenseTracker({ caseId }: { caseId: string }) {
             <p className="text-sm text-muted">
               {open.paid_by_id === me ? 'Πληρώσατε εσείς' : 'Πλήρωσε ο άλλος γονέας'} στις {day(paidOn(open))} ·{' '}
               {(CATEGORIES[open.category] ?? CATEGORIES.Other).label}
+            </p>
+            <p className="text-sm font-semibold">
+              Σας αναλογεί {myShare(open, me)}%: {euro((open.amount * myShare(open, me)) / 100)}
             </p>
 
             {open.has_receipt &&
