@@ -126,6 +126,13 @@ body {
   animation: sheet-in 220ms ease-out;
 }
 
+/* ---------- Φόντο συνομιλίας ---------- */
+.chat-wallpaper {
+  background-color: #ede7db;
+  background-image: url('/chat-pattern.svg');
+  background-size: 360px 360px;
+}
+
 /* ---------- Νομικά κείμενα ---------- */
 .legal section + section {
   margin-top: 2.5rem;

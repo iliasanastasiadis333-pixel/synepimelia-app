@@ -9,6 +9,7 @@ import { HomeView, type HomeTarget } from '@/components/HomeView';
 import { ExpenseTracker } from '@/components/ExpenseTracker';
 import { ChildInfoBank, type Child } from '@/components/ChildInfoBank';
 import { ChatView } from '@/components/ChatView';
+import { useKeyboardOpen } from '@/components/chat/useKeyboardOpen';
 import { InviteCard } from '@/components/InviteCard';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { Button } from '@/components/ui/Button';
@@ -73,6 +74,7 @@ export default function Dashboard() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const keyboardOpen = useKeyboardOpen();
 
   // Check if user is logged in on mount
   useEffect(() => {
@@ -182,6 +184,9 @@ export default function Dashboard() {
   }
 
   const isSub = MORE.includes(activeTab);
+  // Η συνομιλία πιάνει όλη την οθόνη· όσο γράφουμε, φεύγουν και οι καρτέλες για να χωρά.
+  const isChat = activeTab === 'messages';
+  const typingInChat = isChat && keyboardOpen;
 
   const openSection = (s: Section) => {
     if (s === 'calendar') setCalendarView('month');
@@ -198,9 +203,15 @@ export default function Dashboard() {
 
   // Dashboard
   return (
-    <main className="min-h-screen bg-paper pb-24">
+    <main
+      className={
+        isChat
+          ? `flex h-dvh flex-col overflow-hidden bg-paper ${typingInChat ? '' : 'pb-[calc(65px+env(safe-area-inset-bottom))]'}`
+          : 'min-h-screen bg-paper pb-24'
+      }
+    >
       <PullToRefresh disabled={activeTab === 'messages'} />
-      <header className="sticky top-0 z-30 bg-paper">
+      <header className="sticky top-0 z-30 flex-none bg-paper">
         <div className="mx-auto flex h-16 max-w-xl items-center gap-2 px-4">
           {isSub && (
             <button type="button" onClick={() => openSection('more')} aria-label="Πίσω" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
@@ -219,7 +230,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-xl px-4 pt-1">
+      <div className={isChat && caseId ? 'mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col' : 'mx-auto w-full max-w-xl px-4 pt-1'}>
         {!caseId ? (
           caseLoadError ? (
             <div className="space-y-4">
@@ -238,7 +249,7 @@ export default function Dashboard() {
               <CalendarSection caseId={caseId} isDemoMode={isDemoMode} view={calendarView} onViewChange={setCalendarView} />
             )}
             {activeTab === 'expenses' && <ExpenseTracker caseId={caseId} />}
-            {activeTab === 'messages' && <ChatView caseId={caseId} isDemoMode={isDemoMode} />}
+            {activeTab === 'messages' && <ChatView caseId={caseId} isDemoMode={isDemoMode} typing={typingInChat} />}
             {activeTab === 'infobank' && <ChildInfoBank caseId={caseId} child={child} />}
             {activeTab === 'more' && (
               <List>
@@ -304,7 +315,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav hidden={typingInChat} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
           {TABS.map((s) => {
             const Icon = SECTION_ICONS[s];

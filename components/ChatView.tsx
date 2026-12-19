@@ -30,7 +30,7 @@ const PAGE = 200;
 
 // Λίστα μηνυμάτων σε μορφή συνομιλίας. Τα μηνύματα διαβάζονται απευθείας από
 // τη βάση· το RLS επιτρέπει να τα βλέπουν μόνο τα μέλη της υπόθεσης.
-export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: boolean }) {
+export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: string; isDemoMode: boolean; typing?: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [shown, setShown] = useState(PAGE);
   const [hasOlder, setHasOlder] = useState(false);
@@ -183,6 +183,11 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [lastId]);
 
+  // Όταν ανοίγει ή κλείνει το πληκτρολόγιο, το τελευταίο μήνυμα μένει στην οθόνη.
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [typing]);
+
   // Στο demo το μήνυμα μένει μόνο στην οθόνη.
   const handleSent = ({ content, type, url }: Sent) => {
     if (!isDemoMode) {
@@ -204,8 +209,8 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
   };
 
   return (
-    <div className="flex h-[calc(100dvh-11rem)] flex-col">
-      <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line pb-2">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className={`${typing ? 'hidden' : 'flex'} min-h-10 flex-none items-center justify-between gap-3 border-b border-line px-4 pb-1`}>
         <p className="text-sm text-muted">Κοινό νήμα των δύο γονέων</p>
         {hasOtherParent && (
           <Button variant="text" size="sm" onClick={toggleBlock}>
@@ -213,16 +218,17 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
           </Button>
         )}
       </div>
+      <div className="chat-wallpaper flex min-h-0 flex-1 flex-col">
       {notice && (
-        <div className="mt-2">
+        <div className="mx-3 mt-2">
           <Notice tone={notice.tone}>{notice.text}</Notice>
         </div>
       )}
 
-      <div className="flex-1 space-y-1.5 overflow-y-auto py-3">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
         {hasOlder && !loadError && (
           <div className="flex justify-center">
-            <Button variant="text" size="sm" onClick={() => setShown((n) => n + PAGE)}>
+            <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + PAGE)}>
               Παλαιότερα μηνύματα
             </Button>
           </div>
@@ -232,18 +238,24 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
         ) : loadError ? (
           <Notice tone="error">{loadError}</Notice>
         ) : messages.length === 0 ? (
-          <EmptyState title="Δεν υπάρχουν μηνύματα ακόμη" text="Γράψτε το πρώτο." />
+          <div className="rounded-2xl bg-white shadow-sm">
+            <EmptyState title="Δεν υπάρχουν μηνύματα ακόμη" text="Γράψτε το πρώτο." />
+          </div>
         ) : (
           messages.map((m, i) => {
             const mine = m.sender_id === myId;
             const newDay = i === 0 || dayLabel(messages[i - 1].created_at) !== dayLabel(m.created_at);
             return (
               <Fragment key={m.id}>
-                {newDay && <p className="py-2 text-center text-xs font-semibold text-muted first-letter:uppercase">{dayLabel(m.created_at)}</p>}
+                {newDay && (
+                  <div className="flex justify-center py-2">
+                    <p className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-muted shadow-sm first-letter:uppercase">{dayLabel(m.created_at)}</p>
+                  </div>
+                )}
                 <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`max-w-[82%] rounded-2xl px-4 py-2.5 ${
-                      mine ? 'rounded-br-md bg-ink text-white' : 'rounded-bl-md border border-line bg-white'
+                    className={`max-w-[82%] rounded-2xl shadow-sm ${m.attachment_type === 'image' ? 'p-1.5' : 'px-3 py-2'} ${
+                      mine ? 'rounded-br-sm bg-ink text-white' : 'rounded-bl-sm bg-white'
                     }`}
                   >
                     {m.attachment_type ? (
@@ -258,7 +270,7 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
                   </div>
                 </div>
                 {!mine && !isDemoMode && (
-                  <button type="button" onClick={() => setReportId(m.id)} className="px-3 py-1 text-xs text-muted underline hover:text-danger">
+                  <button type="button" onClick={() => setReportId(m.id)} className="ml-1 rounded-md bg-white/70 px-2 py-0.5 text-xs text-muted underline hover:text-danger">
                     Αναφορά
                   </button>
                 )}
@@ -269,8 +281,9 @@ export function ChatView({ caseId, isDemoMode }: { caseId: string; isDemoMode: b
         <div ref={bottomRef} />
       </div>
 
-      <div className="pt-2">
+      <div className="flex-none px-2 pt-1 pb-2">
         <MessageForm caseId={caseId} onSent={handleSent} />
+      </div>
       </div>
 
       <ConfirmSheet

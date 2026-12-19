@@ -4,7 +4,6 @@ import { Camera, ImagePlus, Mic, SendHorizontal, Square, Trash2 } from 'lucide-r
 import { useEffect, useRef, useState } from 'react';
 import { useVoiceRecorder } from '@/components/chat/useVoiceRecorder';
 import { Button } from '@/components/ui/Button';
-import { controlClass } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { Sheet } from '@/components/ui/Sheet';
 import { authHeaders } from '@/lib/authHeaders';
@@ -36,7 +35,10 @@ interface Draft {
 }
 
 const iconButton =
-  'flex h-12 w-11 flex-none items-center justify-center rounded-xl text-muted transition-colors hover:bg-sand disabled:opacity-50';
+  'flex h-12 w-11 flex-none items-center justify-center rounded-full text-muted transition-colors hover:bg-sand disabled:opacity-50';
+// Το στρογγυλό κουμπί δίπλα στο πεδίο. Το onMouseDown κρατά ανοιχτό το πληκτρολόγιο όταν το πατάμε.
+const roundButton = 'h-12 w-12 flex-none rounded-full! px-0! shadow-sm';
+const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
 export function MessageForm({ caseId, onSent }: { caseId: string; onSent: (sent: Sent) => void }) {
   const [content, setContent] = useState('');
@@ -195,41 +197,45 @@ export function MessageForm({ caseId, onSent }: { caseId: string; onSent: (sent:
 
       {voice.recording ? (
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => voice.stop(true)} aria-label="Ακύρωση ηχογράφησης" className={iconButton}>
+          <button type="button" onClick={() => voice.stop(true)} aria-label="Ακύρωση ηχογράφησης" className={`${iconButton} bg-white shadow-sm`}>
             <Trash2 className="h-5 w-5" aria-hidden="true" />
           </button>
-          <p role="status" className="flex min-h-12 flex-1 items-center gap-2 rounded-xl bg-sand px-4 font-semibold tabular-nums">
+          <p role="status" className="flex min-h-12 flex-1 items-center gap-2 rounded-full bg-white px-4 font-semibold tabular-nums shadow-sm">
             <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />
             Ηχογράφηση {clock(voice.seconds)}
           </p>
-          <Button onClick={() => voice.stop()} aria-label="Τέλος ηχογράφησης" className="w-12 flex-none">
+          <Button onClick={() => voice.stop()} aria-label="Τέλος ηχογράφησης" className={roundButton}>
             <Square className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="flex items-end gap-1">
-          <button type="button" onClick={() => cameraInput.current?.click()} disabled={isLoading} aria-label="Λήψη φωτογραφίας" className={iconButton}>
-            <Camera className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => galleryInput.current?.click()} disabled={isLoading} aria-label="Επιλογή φωτογραφίας" className={iconButton}>
-            <ImagePlus className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Μήνυμα..."
-            aria-label="Μήνυμα"
-            disabled={isLoading}
-            rows={1}
-            maxLength={5000}
-            className={`${controlClass} field-sizing-content mr-1 max-h-32 min-w-0 flex-1 resize-none`}
-          />
+        <form onSubmit={handleSubmit} className="flex items-end gap-1.5">
+          <div className="flex min-w-0 flex-1 items-end rounded-3xl bg-white pr-1 shadow-sm focus-within:ring-2 focus-within:ring-brand-200">
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Μήνυμα..."
+              aria-label="Μήνυμα"
+              readOnly={isLoading}
+              rows={1}
+              maxLength={5000}
+              className="field-sizing-content max-h-32 min-h-12 min-w-0 flex-1 resize-none bg-transparent py-3 pr-1 pl-4 text-base text-ink focus-visible:outline-none"
+            />
+            <button type="button" onClick={() => galleryInput.current?.click()} disabled={isLoading} aria-label="Επιλογή φωτογραφίας" className={iconButton}>
+              <ImagePlus className="h-5 w-5" aria-hidden="true" />
+            </button>
+            {!content && (
+              <button type="button" onClick={() => cameraInput.current?.click()} disabled={isLoading} aria-label="Λήψη φωτογραφίας" className={iconButton}>
+                <Camera className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
           {content.trim() ? (
-            <Button type="submit" disabled={isLoading} aria-label="Αποστολή" className="w-12 flex-none">
+            <Button type="submit" onMouseDown={keepFocus} disabled={isLoading} aria-label="Αποστολή" className={roundButton}>
               <SendHorizontal className="h-5 w-5" aria-hidden="true" />
             </Button>
           ) : (
-            <Button onClick={voice.start} disabled={isLoading} aria-label="Φωνητικό μήνυμα" className="w-12 flex-none">
+            <Button onClick={voice.start} disabled={isLoading} aria-label="Φωνητικό μήνυμα" className={roundButton}>
               <Mic className="h-5 w-5" aria-hidden="true" />
             </Button>
           )}
