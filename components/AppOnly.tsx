@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { isNativeApp } from '@/lib/nativeAuth';
+import { BootScreen } from './BootScreen';
 import { Logo } from './Logo';
 import { PlayButton } from './PlayButton';
 
@@ -16,7 +17,7 @@ export function AppOnly({ children }: { children: React.ReactNode }) {
     () => null
   );
 
-  if (allowed === null) return null;
+  if (allowed === null) return <BootScreen onlyInApp />;
   if (allowed) return <>{children}</>;
 
   return (

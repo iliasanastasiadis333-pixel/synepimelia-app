@@ -28,11 +28,13 @@ export function HomeView({
   childName,
   isDemoMode,
   onOpen,
+  onReady,
 }: {
   caseId: string;
   childName?: string;
   isDemoMode: boolean;
   onOpen: (t: HomeTarget) => void;
+  onReady?: () => void;
 }) {
   const [custody, setCustody] = useState<Custody>(EMPTY_CUSTODY);
   const [custodyState, setCustodyState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -78,6 +80,12 @@ export function HomeView({
       setUserId('');
     });
   }, [caseId, isDemoMode]);
+
+  // Όταν φορτώσουν όλα, φεύγει η οθόνη ανοίγματος.
+  const ready = custodyState !== 'loading' && userId !== null && !swaps.loading;
+  useEffect(() => {
+    if (ready) onReady?.();
+  }, [ready, onReady]);
 
   const today = new Date();
   const todayParent = custodyParent(custody, today);

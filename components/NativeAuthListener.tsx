@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { bootDone } from '@/lib/boot';
 import { isNativeApp, listenForNativeAuthCallback } from '@/lib/nativeAuth';
 import { supabase } from '@/lib/supabaseClient';
 
@@ -12,10 +13,15 @@ export function NativeAuthListener() {
 
     // Στην εφαρμογή δεν θέλουμε τη σελίδα προώθησης: ανοίγει κατευθείαν
     // η συνομιλία (αν έχει γίνει σύνδεση) ή η σύνδεση.
-    if (window.location.pathname === '/') {
-      supabase.auth.getSession().then(({ data }) => {
-        window.location.replace(data.session ? '/dashboard' : '/login');
-      });
+    const path = window.location.pathname;
+    if (path === '/') {
+      supabase.auth
+        .getSession()
+        .then(({ data }) => window.location.replace(data.session ? '/dashboard' : '/login'))
+        .catch(() => window.location.replace('/login'));
+    } else if (path !== '/dashboard') {
+      // Η αρχική το λέει μόνη της, όταν φορτώσει.
+      bootDone();
     }
 
     const listenerPromise = listenForNativeAuthCallback();

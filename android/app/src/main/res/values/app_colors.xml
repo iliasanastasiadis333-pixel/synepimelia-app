@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="appBackground">#faf8f4</color>
+    <!-- Άνοιγμα της εφαρμογής: γαλάζιο πάνω, πράσινο κάτω. -->
+    <color name="bootTop">#9bcdf9</color>
+    <color name="bootMiddle">#c4e2f5</color>
+    <color name="bootBottom">#c3f1d4</color>
 </resources>

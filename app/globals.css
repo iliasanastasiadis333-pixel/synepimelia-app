@@ -343,6 +343,77 @@ body {
   animation: row-in 900ms ease-out 1100ms backwards;
 }
 
+/* ---------- Οθόνη ανοίγματος της εφαρμογής ---------- */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  color: var(--color-ink);
+  background:
+    radial-gradient(70% 34% at 50% 46%, rgb(255 244 236 / 0.9), rgb(255 244 236 / 0) 100%),
+    linear-gradient(#9bcdf9 0%, #b0d8fb 28%, #c6e3f4 55%, #c3ece8 80%, #c3f1d4 100%);
+}
+
+.boot-app-only {
+  display: none;
+}
+
+html[data-app] .boot-app-only {
+  display: block;
+}
+
+.boot-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Μεγάλο λογότυπο με σβησμένες άκρες, ώστε να μη φαίνεται τετράγωνο. */
+.boot-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(300px, 80vw);
+  height: auto;
+  translate: -50% -56%;
+  mask-image: radial-gradient(circle closest-side, #000 78%, transparent 100%);
+  animation: boot-breathe 2s ease-in-out infinite;
+}
+
+.boot-name {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% + 118px);
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+@keyframes boot-breathe {
+  50% {
+    scale: 1.045;
+  }
+}
+
+@keyframes boot-grow {
+  from {
+    opacity: 0.4;
+    scale: 0.55;
+  }
+}
+
+html[data-first] .boot-mark {
+  animation:
+    boot-grow 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both,
+    boot-breathe 2s ease-in-out 0.45s infinite;
+}
+
+html[data-first] .boot-name {
+  animation: fade-in 0.45s ease both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

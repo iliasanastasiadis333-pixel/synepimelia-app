@@ -21,5 +21,8 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12 και πάνω: ένα χρώμα και το εικονίδιο. -->
+        <item name="windowSplashScreenBackground">@color/bootMiddle</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
 </resources>

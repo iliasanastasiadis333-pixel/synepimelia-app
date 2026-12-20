@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Τα χρώματα του λογότυπου, πίσω από τη σελίδα και τις μπάρες του κινητού όσο ανοίγει η εφαρμογή. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="@color/bootTop"
+        android:centerColor="@color/bootMiddle"
+        android:endColor="@color/bootBottom" />
+</shape>

@@ -1,3 +1,4 @@
+import { BootScreen } from '@/components/BootScreen';
 import { CalendarDays, Check, ChevronDown, KeyRound, Lock, MessageCircle, Receipt, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
@@ -60,6 +61,8 @@ const h2 = 'text-[28px] leading-9 font-bold text-balance sm:text-[40px] sm:leadi
 export default function LandingPage() {
   return (
     <main className="min-h-screen overflow-x-clip bg-paper text-ink">
+      {/* Μέσα στην εφαρμογή αυτή η σελίδα δεν φαίνεται: καλύπτεται ώσπου να ανοίξει η αρχική. */}
+      <BootScreen onlyInApp />
       <SiteHeader />
 
       <section className="relative overflow-hidden bg-brand-950 text-white">

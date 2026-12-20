@@ -2,7 +2,7 @@
 
 import { ArrowLeft, CalendarDays, FileDown, FileText, FolderHeart, House, LayoutGrid, MessageCircle, NotebookPen, Settings, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { CalendarSection, type CalendarView } from '@/components/CalendarSection';
 import { HomeView, type HomeTarget } from '@/components/HomeView';
@@ -24,6 +24,8 @@ import { List, ListRow, Surface } from '@/components/ui/Surface';
 import { DEMO_ACCOUNT, DEMO_CHILD } from '@/lib/demo';
 import { greekError } from '@/lib/errors';
 import { registerPush, unregisterPush } from '@/lib/push';
+import { BootScreen } from '@/components/BootScreen';
+import { bootDone } from '@/lib/boot';
 
 type Section = 'home' | 'calendar' | 'expenses' | 'messages' | 'more' | 'infobank' | 'journal' | 'export' | 'account';
 
@@ -87,6 +89,24 @@ export default function Dashboard() {
   const keyboardOpen = useKeyboardOpen();
   // Από το «+» της αρχικής: η οθόνη ανοίγει κατευθείαν τη νέα φόρμα.
   const [startNew, setStartNew] = useState(false);
+  // Η οθόνη ανοίγματος μένει ώσπου να φορτώσει η αρχική (το πολύ 6 δευτερόλεπτα).
+  const [homeReady, setHomeReady] = useState(false);
+  const [bootGone, setBootGone] = useState(false);
+  const onHomeReady = useCallback(() => setHomeReady(true), []);
+  const booted = homeReady || !!caseLoadError;
+
+  useEffect(() => {
+    if (!sessionChecked || !isLoggedIn) return;
+    const timer = setTimeout(() => setHomeReady(true), 6000);
+    return () => clearTimeout(timer);
+  }, [sessionChecked, isLoggedIn]);
+
+  useEffect(() => {
+    if (!booted) return;
+    bootDone();
+    const timer = setTimeout(() => setBootGone(true), 300);
+    return () => clearTimeout(timer);
+  }, [booted]);
 
   // Check if user is logged in on mount
   useEffect(() => {
@@ -185,15 +205,7 @@ export default function Dashboard() {
     if (sessionChecked && !isLoggedIn) window.location.replace('/login');
   }, [sessionChecked, isLoggedIn]);
 
-  if (!sessionChecked || !isLoggedIn) {
-    return (
-      <main className="min-h-screen bg-paper">
-        <div className="mx-auto max-w-xl space-y-4 px-4 pt-16">
-          <SkeletonList />
-        </div>
-      </main>
-    );
-  }
+  if (!sessionChecked || !isLoggedIn) return <BootScreen />;
 
   const isSub = MORE.includes(activeTab);
   // Η συνομιλία πιάνει όλη την οθόνη· όσο γράφουμε, φεύγουν και οι καρτέλες για να χωρά.
@@ -230,6 +242,7 @@ export default function Dashboard() {
           : 'min-h-screen bg-paper pb-24'
       }
     >
+      {!bootGone && <BootScreen leaving={booted} />}
       <PullToRefresh disabled={activeTab === 'messages'} />
       <header className="sticky top-0 z-30 flex-none bg-paper">
         <div className="mx-auto flex h-16 max-w-xl items-center gap-2 px-4">
@@ -264,7 +277,7 @@ export default function Dashboard() {
           )
         ) : (
           <>
-            {activeTab === 'home' && <HomeView caseId={caseId} childName={child?.name} isDemoMode={isDemoMode} onOpen={openFromHome} />}
+            {activeTab === 'home' && <HomeView caseId={caseId} childName={child?.name} isDemoMode={isDemoMode} onOpen={openFromHome} onReady={onHomeReady} />}
             {activeTab === 'calendar' && (
               <CalendarSection caseId={caseId} isDemoMode={isDemoMode} view={calendarView} onViewChange={setCalendarView} />
             )}
