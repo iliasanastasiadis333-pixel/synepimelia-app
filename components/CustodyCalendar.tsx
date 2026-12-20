@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DayActivities } from '@/components/calendar/DayActivities';
 import { HolidayPeriods, type PeriodValues } from '@/components/calendar/HolidayPeriods';
 import { ScheduleEditor } from '@/components/calendar/ScheduleEditor';
@@ -30,6 +30,7 @@ import {
 import { longDay } from '@/lib/dates';
 import { isDemo } from '@/lib/demo';
 import { greekError } from '@/lib/errors';
+import { animate } from '@/lib/motion';
 
 const DAY_SHORT = ['Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σά', 'Κυ'];
 
@@ -46,6 +47,33 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const dayCard = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const turning = useRef(0); // προς τα πού αλλάζει ο μήνας (-1 ή 1)
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+
+  // Ο παλιός μήνας γλιστράει έξω και ο νέος μπαίνει από την άλλη πλευρά.
+  const turn = async (dir: 1 | -1) => {
+    if (turning.current) return;
+    turning.current = dir;
+    const out = animate(grid.current, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-36 * dir}px)` }], {
+      duration: 110,
+      easing: 'ease-in',
+      fill: 'forwards',
+    });
+    await out?.finished.catch(() => {});
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + dir));
+  };
+
+  useLayoutEffect(() => {
+    const dir = turning.current;
+    if (!dir) return;
+    turning.current = 0;
+    grid.current?.getAnimations().forEach((a) => a.cancel());
+    animate(grid.current, [{ opacity: 0, transform: `translateX(${36 * dir}px)` }, { opacity: 1, transform: 'none' }], {
+      duration: 200,
+      easing: 'ease-out',
+    });
+  }, [month]);
 
   useEffect(() => {
     loadCustody(caseId, isDemoMode)
@@ -230,18 +258,29 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
       {loading ? (
         <SkeletonList rows={4} />
       ) : (
-        <Surface className="p-3">
+        <Surface className="overflow-hidden p-3">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setMonth(new Date(year, m - 1))} aria-label="Προηγούμενος μήνας" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
+            <button type="button" onClick={() => turn(-1)} aria-label="Προηγούμενος μήνας" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             <h2 className="text-[17px] font-bold first-letter:uppercase">{month.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}</h2>
-            <button type="button" onClick={() => setMonth(new Date(year, m + 1))} aria-label="Επόμενος μήνας" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
+            <button type="button" onClick={() => turn(1)} aria-label="Επόμενος μήνας" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-sand">
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="mt-2 grid grid-cols-7 gap-1.5">
+          <div
+            ref={grid}
+            className="mt-2 grid touch-pan-y grid-cols-7 gap-1.5"
+            onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
+            onPointerUp={(e) => {
+              const from = swipe.current;
+              swipe.current = null;
+              if (!from) return;
+              const dx = e.clientX - from.x;
+              if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - from.y)) turn(dx < 0 ? 1 : -1);
+            }}
+          >
             {DAY_SHORT.map((d) => (
               <span key={d} className="text-center text-xs text-muted">
                 {d}
@@ -262,6 +301,7 @@ export function CustodyCalendar({ caseId, onSwapSent }: { caseId: string; onSwap
                   onClick={() => {
                     setSelected(d);
                     setNotice('');
+                    animate(dayCard.current, [{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
                     // Η κάρτα της ημέρας είναι κάτω από το ημερολόγιο· τη φέρνουμε στην οθόνη.
                     setTimeout(() => dayCard.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
                   }}

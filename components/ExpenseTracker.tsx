@@ -1,12 +1,13 @@
 'use client';
 
 import { Banknote, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExpenseForm, type ExpenseValues } from '@/components/expenses/ExpenseForm';
 import { SettleForm, type Direction } from '@/components/expenses/SettleForm';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, SkeletonList } from '@/components/ui/Loading';
 import { Notice } from '@/components/ui/Notice';
+import { SavedMark } from '@/components/ui/SavedMark';
 import { ConfirmSheet, Sheet } from '@/components/ui/Sheet';
 import { StatusBadge, type Status } from '@/components/ui/StatusBadge';
 import { List, SectionLabel, Surface } from '@/components/ui/Surface';
@@ -62,6 +63,16 @@ export function ExpenseTracker({ caseId, startNew = false }: { caseId: string; s
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [settling, setSettling] = useState<Direction | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  // Τα έξοδα που υπήρχαν πριν από την τελευταία προσθήκη: όποιο λείπει από εδώ είναι το νέο.
+  const [before, setBefore] = useState<Set<string> | null>(null);
+  const addedRow = useRef<HTMLLIElement>(null);
+  // Όταν φύγει η επιβεβαίωση, η νέα γραμμή έρχεται στην οθόνη.
+  const hideSaved = useCallback(() => {
+    setSaved(false);
+    addedRow.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, []);
+  const isAdded = (id: string) => !!before && !before.has(id);
 
   const load = useCallback(
     () =>
@@ -131,6 +142,7 @@ export function ExpenseTracker({ caseId, startNew = false }: { caseId: string; s
 
   const save = async (values: ExpenseValues) => {
     const existing = editing === 'new' ? null : editing;
+    const known = new Set(expenses.map((e) => e.id));
     const fields = { description: values.description, amount: values.amount, category: values.category, expense_date: values.date, other_share: values.otherShare };
     await run(
       (current) => {
@@ -158,6 +170,8 @@ export function ExpenseTracker({ caseId, startNew = false }: { caseId: string; s
       }
     );
     setEditing(null);
+    setSaved(true);
+    if (!existing) setBefore(known);
   };
 
   const close = () => {
@@ -359,7 +373,7 @@ export function ExpenseTracker({ caseId, startNew = false }: { caseId: string; s
           <List>
             {history.map(({ expense, payment }) =>
               expense ? (
-                <li key={expense.id} className="p-4">
+                <li key={expense.id} ref={isAdded(expense.id) ? addedRow : undefined} className={`scroll-mb-24 p-4 ${isAdded(expense.id) ? 'row-in' : ''}`}>
                   {row(expense)}
                 </li>
               ) : (
@@ -478,6 +492,8 @@ export function ExpenseTracker({ caseId, startNew = false }: { caseId: string; s
           </>
         )}
       </Sheet>
+
+      {saved && <SavedMark text="Το έξοδο αποθηκεύτηκε" onDone={hideSaved} />}
 
       <ConfirmSheet
         open={deleting !== null}

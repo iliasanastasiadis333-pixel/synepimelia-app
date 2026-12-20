@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Commissioner } from "next/font/google";
 import "./globals.css";
 import { NativeAuthListener } from "@/components/NativeAuthListener";
+import { PressFeedback } from "@/components/PressFeedback";
 
 // Μοντέρνα γραμματοσειρά με σωστά ελληνικά, για τίτλους και κείμενο.
 const commissioner = Commissioner({
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <NativeAuthListener />
+        <PressFeedback />
         {children}
       </body>
     </html>

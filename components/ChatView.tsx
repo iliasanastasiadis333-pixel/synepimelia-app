@@ -38,6 +38,8 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
   const [shown, setShown] = useState(PAGE);
   const [hasOlder, setHasOlder] = useState(false);
   const [myId, setMyId] = useState<string | null>(null);
+  // Τι υπήρχε όταν άνοιξε η συνομιλία: με κίνηση εμφανίζεται μόνο ό,τι έρχεται μετά.
+  const [atOpen, setAtOpen] = useState<{ last: string; read?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -130,7 +132,10 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
   const load = useCallback(async () => {
     if (isDemoMode) {
       setMyId(DEMO_MOM);
-      setMessages(demoMessages());
+      const list: ChatMessage[] = demoMessages();
+      setMessages(list);
+      // Τα δοκιμαστικά μηνύματα ξαναφτιάχνονται με νέα ώρα, γι' αυτό κρατάμε την ώρα ανοίγματος.
+      setAtOpen((current) => current ?? { last: new Date().toISOString(), read: list.findLast((m) => m.sender_id === DEMO_MOM && m.read_at)?.id });
       setLoading(false);
       return;
     }
@@ -153,6 +158,10 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
       setHasOlder(newest.length > shown);
       const page = newest.slice(0, shown).reverse();
       setMessages(page);
+      setAtOpen(
+        (current) =>
+          current ?? { last: page.at(-1)?.created_at ?? '', read: page.findLast((m) => m.sender_id === userData.user?.id && m.read_at)?.id }
+      );
       setLoadError('');
       loadFiles(page).catch(console.error);
 
@@ -276,6 +285,8 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
           messages.map((m, i) => {
             const mine = m.sender_id === myId;
             const newDay = i === 0 || dayLabel(messages[i - 1].created_at) !== dayLabel(m.created_at);
+            const isNew = !!atOpen && m.created_at > atOpen.last;
+            const justRead = !!atOpen && m.id === lastReadId && m.id !== atOpen.read;
             return (
               <Fragment key={m.id}>
                 {newDay && (
@@ -287,7 +298,7 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
                   <div
                     className={`max-w-[82%] rounded-2xl shadow-sm ${m.attachment_type === 'image' ? 'p-1.5' : 'px-3 py-2'} ${
                       mine ? 'rounded-br-sm bg-ink text-white' : 'rounded-bl-sm bg-white'
-                    }`}
+                    } ${isNew ? `msg-in ${mine ? 'origin-bottom-right' : 'origin-bottom-left'}` : ''}`}
                   >
                     {m.attachment_type ? (
                       <Attachment type={m.attachment_type} url={files[m.id]?.url} label={m.content} />
@@ -299,14 +310,14 @@ export function ChatView({ caseId, isDemoMode, typing = false }: { caseId: strin
                       {timeOf(m.created_at)}
                       {mine &&
                         (m.read_at ? (
-                          <CheckCheck className="ml-1 inline h-4 w-4 text-sage-300" aria-label="Διαβάστηκε" />
+                          <CheckCheck className={`ml-1 inline h-4 w-4 text-sage-300 ${justRead ? 'tick-in' : ''}`} aria-label="Διαβάστηκε" />
                         ) : (
                           <Check className="ml-1 inline h-4 w-4" aria-label="Στάλθηκε" />
                         ))}
                     </p>
                   </div>
                 </div>
-                {m.id === lastReadId && <p className="pr-1 text-right text-xs text-muted">Διαβάστηκε {readLabel(m.read_at!)}</p>}
+                {m.id === lastReadId && <p className={`pr-1 text-right text-xs text-muted ${justRead ? 'fade-in' : ''}`}>Διαβάστηκε {readLabel(m.read_at!)}</p>}
                 {!mine && !isDemoMode && (
                   <button type="button" onClick={() => setReportId(m.id)} className="ml-1 rounded-md bg-white/70 px-2 py-0.5 text-xs text-muted underline hover:text-danger">
                     Αναφορά
