@@ -25,7 +25,7 @@ export default function DeleteAccountPage() {
         <section>
           <h2>Αν δεν μπορείτε να συνδεθείτε</h2>
           <p>
-            Στείλτε email στο <strong>iliasanastasiadis333@gmail.com</strong> από τη διεύθυνση που χρησιμοποιήσατε
+            Στείλτε email στο <strong>support@synepimelia.com</strong> από τη διεύθυνση που χρησιμοποιήσατε
             για τον λογαριασμό, με θέμα «Διαγραφή λογαριασμού». Θα επιβεβαιώσουμε το αίτημα και θα διαγράψουμε
             τον λογαριασμό σας.
           </p>

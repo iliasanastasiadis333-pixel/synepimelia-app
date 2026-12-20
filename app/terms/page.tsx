@@ -147,7 +147,7 @@ export default function TermsPage() {
               Για ερωτήσεις σχετικά με αυτούς τους όρους, παρακαλούμε επικοινωνήστε:
             </p>
             <p>
-              <strong>Email:</strong> iliasanastasiadis333@gmail.com
+              <strong>Email:</strong> support@synepimelia.com
             </p>
             <p>
               <strong>Διεύθυνση:</strong> Αθήνα, Ελλάδα

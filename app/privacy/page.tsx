@@ -188,7 +188,7 @@ export default function PrivacyPage() {
               </div>
             </div>
             <p>
-              Για άσκηση οποιουδήποτε δικαιώματος, επικοινωνήστε στο iliasanastasiadis333@gmail.com με αίτημα GDPR.
+              Για άσκηση οποιουδήποτε δικαιώματος, επικοινωνήστε στο support@synepimelia.com με αίτημα GDPR.
             </p>
             <p>
               <strong>Διαγραφή λογαριασμού:</strong> μπορείτε να διαγράψετε τον λογαριασμό σας από την εφαρμογή
@@ -245,7 +245,7 @@ export default function PrivacyPage() {
               Ορίσαμε Αξιωματούχο Προστασίας Δεδομένων για επιτήρηση συμμόρφωσης με το GDPR:
             </p>
             <p>
-              <strong>Email DPO:</strong> iliasanastasiadis333@gmail.com
+              <strong>Email DPO:</strong> support@synepimelia.com
             </p>
           </section>
 
