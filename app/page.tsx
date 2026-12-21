@@ -1,5 +1,5 @@
 import { BootScreen } from '@/components/BootScreen';
-import { CalendarDays, Check, ChevronDown, KeyRound, Lock, MessageCircle, Receipt, Trash2 } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, FileDown, FolderHeart, KeyRound, Lock, MessageCircle, MessageCircleHeart, NotebookPen, Receipt, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
 import { Phone } from '@/components/PhoneMockup';
@@ -14,9 +14,9 @@ const features = [
   {
     Icon: CalendarDays,
     kicker: 'Ημερολόγιο',
-    title: 'Ξέρετε πάντα ποιος έχει το παιδί',
-    text: 'Ορίζετε μία φορά το εβδομαδιαίο πρόγραμμα. Κάθε γονέας έχει το δικό του χρώμα.',
-    points: ['Όλος ο μήνας με μια ματιά', 'Αίτημα ανταλλαγής ημέρας', 'Αποδοχή ή απόρριψη του αιτήματος'],
+    title: 'Το πρόγραμμα του παιδιού, σε ένα μέρος',
+    text: 'Εκτός από το ποιος έχει το παιδί, το ημερολόγιο δείχνει και τον παιδίατρο, το σχολείο και τις δραστηριότητες, με ώρα και σημείωση.',
+    points: ['Ποιος έχει το παιδί κάθε ημέρα', 'Δραστηριότητες, ραντεβού, γιορτές και διακοπές', 'Αίτημα ανταλλαγής ημέρας με έγκριση από τον άλλο γονέα'],
     screen: 'calendar' as const,
   },
   {
@@ -35,10 +35,25 @@ const features = [
     points: ['Ημερομηνία και ώρα σε κάθε μήνυμα', 'Φωτογραφίες και φωνητικά μηνύματα', 'Αναφορά ακατάλληλου μηνύματος', 'Αποκλεισμός, αν χρειαστεί'],
     screen: 'messages' as const,
   },
+  {
+    Icon: MessageCircleHeart,
+    kicker: 'Ήρεμες συζητήσεις',
+    title: 'Πριν στείλετε ένα έντονο μήνυμα, σας προτείνουμε πιο ήρεμη διατύπωση',
+    text: 'Αν ένα μήνυμα ακούγεται επιθετικό, η εφαρμογή το εντοπίζει πριν σταλεί και προτείνει τρόπο να το πείτε πιο ήρεμα. Εσείς αποφασίζετε τι θα σταλεί.',
+    points: ['Πρόταση αναδιατύπωσης με ένα πάτημα', 'Αν το στείλετε όπως είναι, σημειώνεται ο τόνος στο ιστορικό', 'Το κείμενο αναλύεται αυτόματα, δείτε την Πολιτική Απορρήτου'],
+    screen: 'tone' as const,
+  },
+];
+
+const extras = [
+  { Icon: FolderHeart, title: 'Φάκελος παιδιού', text: 'Φωτογραφία, στοιχεία, υγεία και τηλέφωνα σε ένα μέρος.' },
+  { Icon: FileDown, title: 'Αναφορά σε PDF', text: 'Για δικηγόρο ή δικαστήριο, με όσα επιλέξετε.' },
+  { Icon: Bell, title: 'Ειδοποιήσεις', text: 'Για νέα μηνύματα, αιτήματα και υπενθυμίσεις.' },
+  { Icon: NotebookPen, title: 'Προσωπικές σημειώσεις', text: 'Τις βλέπετε μόνο εσείς.' },
 ];
 
 const steps = [
-  ['Κατεβάζετε την εφαρμογή', 'Από το Google Play, στο κινητό σας.'],
+  ['Γράφεστε στη δοκιμή', 'Αφήνετε το email σας στη φόρμα και σας στέλνουμε πρόσκληση για το Google Play.'],
   ['Δημιουργείτε την υπόθεση', 'Με email ή με τον λογαριασμό Google σας.'],
   ['Προσκαλείτε τον άλλο γονέα', 'Με τον κωδικό της υπόθεσης, και βλέπετε και οι δύο το ίδιο πρόγραμμα.'],
 ];
@@ -52,6 +67,7 @@ const safety = [
 const faqs = [
   ['Πού χρησιμοποιώ την εφαρμογή;', 'Σε κινητό Android. Η σύνδεση γίνεται μέσα από την εφαρμογή, όχι από το site.'],
   ['Χρειάζεται να την έχουν και οι δύο γονείς;', 'Ναι. Το πρόγραμμα, τα έξοδα και τα μηνύματα είναι κοινά για τους δύο.'],
+  ['Πώς δουλεύει ο έλεγχος τόνου;', 'Πριν σταλεί ένα μήνυμα, το κείμενό του αναλύεται αυτόματα. Αν ακούγεται έντονο, σας προτείνεται πιο ήρεμη διατύπωση και εσείς αποφασίζετε. Αν το στείλετε όπως είναι, ο τόνος σημειώνεται στο ιστορικό.'],
   ['Ποιος βλέπει τα δεδομένα μου;', 'Κάθε γονέας βλέπει μόνο τα δεδομένα της δικής του υπόθεσης. Οι λεπτομέρειες υπάρχουν στην Πολιτική Απορρήτου.'],
   ['Μπορώ να διαγράψω τον λογαριασμό μου;', 'Ναι, όποτε θέλετε, μέσα από την εφαρμογή.'],
 ];
@@ -78,8 +94,8 @@ export default function LandingPage() {
               Αρμονική Συνεπιμέλεια για <span className="text-sage-300">Καλύτερη Οικογένεια</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-brand-100">
-              Μια εφαρμογή για δύο γονείς που μεγαλώνουν μαζί ένα παιδί από δύο σπίτια: πρόγραμμα φύλαξης, ανταλλαγές ημερών, κοινά έξοδα
-              και μηνύματα.
+              Το πρόγραμμα, τα έξοδα και οι συζητήσεις για το παιδί, σε ένα κοινό μέρος για τους δύο γονείς. Με ημερολόγιο φύλαξης,
+              δραστηριότητες, ανταλλαγές ημερών και πρόταση πιο ήρεμης διατύπωσης στα μηνύματα.
             </p>
             <div className="mt-8 max-w-lg">
               <TesterSignup id="dokimi" />
@@ -117,6 +133,21 @@ export default function LandingPage() {
               </div>
             </Reveal>
           ))}
+        </div>
+      </section>
+
+      <section className="border-y border-line bg-brand-900 py-14 text-white sm:py-16">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <h2 className="text-2xl font-bold sm:text-3xl">Και ακόμα</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {extras.map(({ Icon, title, text }) => (
+              <div key={title} className="rounded-2xl bg-white/10 p-5">
+                <Icon className="h-6 w-6 text-sage-300" aria-hidden="true" />
+                <h3 className="mt-3 text-lg font-bold">{title}</h3>
+                <p className="mt-1 text-sm text-brand-100">{text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
