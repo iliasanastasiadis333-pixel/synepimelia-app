@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
-import { PLAY_URL } from './PlayButton';
 
 // Διάφανη πάνω στη φωτογραφία, ανοιχτόχρωμη μόλις αρχίσει το scroll.
 export function SiteHeader() {
@@ -37,12 +36,12 @@ export function SiteHeader() {
             </a>
           ))}
           <a
-            href={PLAY_URL}
+            href="#dokimi"
             className={`rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition ${
               scrolled ? 'bg-ink text-white hover:bg-brand-700' : 'bg-white text-brand-900'
             }`}
           >
-            Λήψη
+            Δοκιμή
           </a>
         </div>
       </nav>

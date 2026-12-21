@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { Logo } from '@/components/Logo';
 import { Phone } from '@/components/PhoneMockup';
 import { PhotoBackdrop } from '@/components/PhotoBackdrop';
-import { PlayButton } from '@/components/PlayButton';
 import { Reveal } from '@/components/Reveal';
 import { SiteHeader } from '@/components/SiteHeader';
+import { TesterSignup } from '@/components/TesterSignup';
 import { PHOTOS } from '@/lib/photos';
 
 // Η σελίδα προώθησης: εξηγεί τι κάνει η εφαρμογή. Σύνδεση γίνεται μόνο μέσα στην εφαρμογή.
@@ -81,8 +81,8 @@ export default function LandingPage() {
               Μια εφαρμογή για δύο γονείς που μεγαλώνουν μαζί ένα παιδί από δύο σπίτια: πρόγραμμα φύλαξης, ανταλλαγές ημερών, κοινά έξοδα
               και μηνύματα.
             </p>
-            <div className="mt-8">
-              <PlayButton light />
+            <div className="mt-8 max-w-lg">
+              <TesterSignup id="dokimi" />
             </div>
           </div>
 
@@ -178,9 +178,11 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-5xl flex-col items-start gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className={h2}>Περισσότερη ηρεμία για το παιδί σας</h2>
-            <p className="mt-3 max-w-lg text-lg text-brand-100">Κατεβάστε τη Συνεπιμέλεια και βάλτε το πρόγραμμα σε κοινή θέα.</p>
+            <p className="mt-3 max-w-lg text-lg text-brand-100">Δοκιμάστε τη Συνεπιμέλεια πρώτοι και βάλτε το πρόγραμμα σε κοινή θέα.</p>
           </div>
-          <PlayButton light />
+          <div className="w-full max-w-md">
+            <TesterSignup />
+          </div>
         </div>
       </section>
 
