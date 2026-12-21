@@ -90,6 +90,21 @@ const TONE_SCHEMA = {
   additionalProperties: false,
 };
 
+// Μηνύματα που δεν αξίζει να ελεγχθούν: μόνο emoji/σημεία, ή σύντομες ευγενικές φράσεις.
+const HARMLESS = /^(ok|okay|οκ|ενταξει|ναι|οχι|ευχαριστω|σε ευχαριστω|ευχαριστουμε|τελεια|καλα|ωραια|γεια|γεια σου|καλημερα|καλησπερα|καληνυχτα|thanks|thx)$/;
+
+export function needsToneCheck(message: string): boolean {
+  const text = message.trim();
+  if (!/\p{L}/u.test(text)) return false; // μόνο emoji, αριθμοί ή σημεία
+  const plain = text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\s]/gu, '')
+    .trim();
+  return !HARMLESS.test(plain);
+}
+
 export async function analyzeTone(messageContent: string): Promise<ToneAnalysisResult> {
   const anthropic = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
@@ -100,10 +115,12 @@ export async function analyzeTone(messageContent: string): Promise<ToneAnalysisR
 
   const response = await anthropic.messages.create({
     model: 'claude-haiku-5-5',
-    // Στο όριο μετράει και η σκέψη του μοντέλου, όχι μόνο η απάντηση.
-    max_tokens: 4096,
+    // Χωρίς σκέψη και με χαμηλή προσπάθεια: ο έλεγχος πρέπει να τελειώνει σε περίπου ένα δευτερόλεπτο.
+    // Η απάντηση είναι μικρό JSON (τόνος, λόγοι, πρόταση έως τρεις προτάσεις), γι' αυτό το όριο είναι μικρό.
+    max_tokens: 800,
+    thinking: { type: 'disabled' },
     output_config: {
-      effort: 'medium',
+      effort: 'low',
       format: { type: 'json_schema', schema: TONE_SCHEMA },
     },
     system: TONE_ANALYSIS_SYSTEM_PROMPT,

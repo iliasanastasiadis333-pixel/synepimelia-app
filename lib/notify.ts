@@ -4,7 +4,8 @@ import { admin } from '@/lib/serverCase';
 
 // Ειδοποιήσεις στο κινητό μέσω Firebase Cloud Messaging. Χωρίς το
 // FIREBASE_SERVICE_ACCOUNT (το JSON του λογαριασμού υπηρεσίας) δεν στέλνεται τίποτα.
-// Τα κείμενα δεν περιέχουν περιεχόμενο μηνυμάτων, γιατί φαίνονται στην κλειδωμένη οθόνη.
+// Οι ειδοποιήσεις μηνυμάτων δείχνουν όνομα και κείμενο, όπως στις άλλες εφαρμογές συνομιλίας (ο χρήστης το ζήτησε).
+// Αν δεν θέλει να φαίνονται στην κλειδωμένη οθόνη, το ρυθμίζει το ίδιο το κινητό (Ειδοποιήσεις → Κλειδωμένη οθόνη).
 
 interface ServiceAccount {
   project_id: string;
@@ -39,7 +40,7 @@ async function accessToken(account: ServiceAccount) {
   return cached.token;
 }
 
-async function send(userId: string, body: string) {
+async function send(userId: string, body: string, title: string) {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) return;
   const account = JSON.parse(raw) as ServiceAccount;
@@ -54,7 +55,7 @@ async function send(userId: string, body: string) {
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
         method: 'POST',
         headers: { Authorization: authorization, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token, notification: { title: 'Συνεπιμέλεια', body }, android: { priority: 'high' } } }),
+        body: JSON.stringify({ message: { token, notification: { title, body }, android: { priority: 'high' } } }),
       });
       // 404: η εφαρμογή απεγκαταστάθηκε, η συσκευή δεν υπάρχει πια.
       if (response.status === 404) await admin.from('device_tokens').delete().eq('token', token);
@@ -64,7 +65,7 @@ async function send(userId: string, body: string) {
 }
 
 // Στέλνεται αφού απαντήσει ο server, ώστε να μην καθυστερεί ούτε να χαλάει την ενέργεια.
-export function notify(userId: string | null | undefined, body: string) {
+export function notify(userId: string | null | undefined, body: string, title = 'Συνεπιμέλεια') {
   if (!userId || !process.env.FIREBASE_SERVICE_ACCOUNT) return;
-  after(() => send(userId, body).catch((err) => console.error('Notification failed:', err)));
+  after(() => send(userId, body, title).catch((err) => console.error('Notification failed:', err)));
 }

@@ -262,40 +262,28 @@ export function MessageForm({ caseId, onSent }: { caseId: string; onSent: (sent:
         </div>
       </Sheet>
 
-      <Sheet open={!!rejection} title="Ο τόνος του μηνύματος είναι έντονος" onClose={() => setRejection(null)}>
+      <Sheet open={!!rejection} title="Να το πούμε πιο ήρεμα;" onClose={() => setRejection(null)}>
         {rejection && (
           <>
-            <p className="text-sm text-muted">Το μήνυμά σας έχει έντονο ή επιθετικό ύφος και θα καταγραφεί αρνητικά στο επίσημο ιστορικό της υπόθεσης.</p>
+            {rejection.suggested_alternative ? (
+              <div className="rounded-xl bg-sand px-4 py-3 text-base">
+                <p className="text-sm font-semibold text-muted">Πρόταση</p>
+                <p className="mt-1">«{rejection.suggested_alternative}»</p>
+              </div>
+            ) : (
+              <p className="text-base">Το μήνυμα ακούγεται έντονο. Θέλετε να το αλλάξετε πριν σταλεί;</p>
+            )}
 
-            <div className="rounded-xl bg-warn-bg px-4 py-3 text-sm text-warn">
-              <p className="font-semibold">Ζητήματα που εντοπίστηκαν</p>
-              <ul className="mt-1 list-inside list-disc">
-                {rejection.flags.map((flag, i) => (
-                  <li key={i}>{flag}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-xl bg-sand px-4 py-3 text-sm">
-              <p className="font-semibold">Προτεινόμενη αναδιατύπωση</p>
-              <p className="mt-1">«{rejection.suggested_alternative}»</p>
-            </div>
-
-            <p className="text-xs text-muted">
-              Σκορ τόνου: {(rejection.score * 100).toFixed(0)}% ({rejection.tone === 'concerning' ? 'Ανησυχητικό' : 'Αρνητικό'})
-            </p>
-
-            <div className="flex flex-col gap-2">
-              <Button onClick={handleApplySuggestion}>Χρήση της πρότασης</Button>
-              <Button variant="danger" onClick={handleForceSend}>
+            <div className="flex flex-col gap-1">
+              <Button onClick={rejection.suggested_alternative ? handleApplySuggestion : () => setRejection(null)}>
+                {rejection.suggested_alternative ? 'Χρήση της πρότασης' : 'Αλλαγή μηνύματος'}
+              </Button>
+              <Button variant="text" onClick={handleForceSend}>
                 Αποστολή όπως είναι
               </Button>
             </div>
 
-            <p className="border-t border-line pt-3 text-xs text-muted">
-              Αν επιλέξετε «Αποστολή όπως είναι», το μήνυμα θα αποθηκευτεί με επίσημη σήμανση του αρνητικού τόνου και θα εμφανιστεί στο
-              δικαστικό ιστορικό.
-            </p>
+            <p className="text-center text-xs text-muted">Αν το στείλετε όπως είναι, θα σημειωθεί ο τόνος στο ιστορικό.</p>
           </>
         )}
       </Sheet>

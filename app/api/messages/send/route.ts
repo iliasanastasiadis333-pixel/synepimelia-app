@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { notify } from '@/lib/notify';
 import { blockedReason } from '@/lib/serverChat';
-import { analyzeTone, type ToneAnalysisResult } from '@/lib/tone-analyzer';
+import { analyzeTone, needsToneCheck, type ToneAnalysisResult } from '@/lib/tone-analyzer';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
     const TONE_CHECK_ENABLED = !!process.env.ANTHROPIC_API_KEY;
 
     let toneAnalysis: ToneAnalysisResult | null = null;
-    if (TONE_CHECK_ENABLED) {
+    if (TONE_CHECK_ENABLED && needsToneCheck(content)) {
       try {
         toneAnalysis = await analyzeTone(content);
       } catch (error) {
@@ -159,9 +159,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Ειδοποίηση όπως στις άλλες εφαρμογές: τίτλος το όνομα του αποστολέα, κείμενο το μήνυμα (έως 140 χαρακτήρες).
+    const sender = await supabase.from('profiles').select('full_name').eq('user_id', senderId).maybeSingle();
+    const text = content.trim();
     notify(
       caseData.parent1_id === senderId ? caseData.parent2_id : caseData.parent1_id,
-      'Έχετε νέο μήνυμα από τον άλλο γονέα.'
+      text.length > 140 ? `${text.slice(0, 139)}…` : text,
+      sender.data?.full_name || 'Νέο μήνυμα'
     );
 
     // 7. Return success response
