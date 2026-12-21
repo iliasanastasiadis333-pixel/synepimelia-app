@@ -14,5 +14,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS tester_signups_email_key ON public.tester_sign
 
 ALTER TABLE public.tester_signups ENABLE ROW LEVEL SECURITY;
 
+-- Ο server (service_role) χρειάζεται ρητό δικαίωμα, όπως και στους άλλους πίνακες.
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.tester_signups TO service_role;
+
 -- Έλεγχος: πρέπει να βγει rowsecurity = true.
 SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' AND tablename = 'tester_signups';
