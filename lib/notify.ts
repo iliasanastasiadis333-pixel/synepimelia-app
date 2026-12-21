@@ -55,7 +55,7 @@ async function send(userId: string, body: string, title: string) {
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
         method: 'POST',
         headers: { Authorization: authorization, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token, notification: { title, body }, android: { priority: 'high' } } }),
+        body: JSON.stringify({ message: { token, notification: { title, body }, android: { priority: 'high', notification: { channel_id: 'messages' } } } }),
       });
       // 404: η εφαρμογή απεγκαταστάθηκε, η συσκευή δεν υπάρχει πια.
       if (response.status === 404) await admin.from('device_tokens').delete().eq('token', token);
