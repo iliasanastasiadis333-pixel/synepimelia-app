@@ -93,6 +93,9 @@ const TONE_SCHEMA = {
 export async function analyzeTone(messageContent: string): Promise<ToneAnalysisResult> {
   const anthropic = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
+    // Να μην περιμένει ο γονέας: αν δεν απαντήσει σε 8 δευτερόλεπτα, το μήνυμα στέλνεται χωρίς έλεγχο.
+    timeout: 8000,
+    maxRetries: 1,
   });
 
   const response = await anthropic.messages.create({

@@ -102,20 +102,18 @@ export async function POST(request: NextRequest) {
     // 4. Analyze tone with Claude API
     // ALWAYS perform server-side analysis - NEVER trust client-provided tone data
     // This prevents users from spoofing analysis results
-    // ΠΡΟΣΩΡΙΝΟ: ο έλεγχος τόνου είναι απενεργοποιημένος μέχρι να μπει το ANTHROPIC_API_KEY.
-    // Για να ξανανοίξει: βάλε TONE_CHECK_ENABLED = true και κάνε deploy.
-    const TONE_CHECK_ENABLED = false;
+    // Ο έλεγχος τόνου ανοίγει μόνος του όταν υπάρχει το ANTHROPIC_API_KEY στο Vercel.
+    // Αν αποτύχει ή αργήσει (π.χ. τελείωσε η πίστωση), το μήνυμα στέλνεται κανονικά:
+    // η επικοινωνία των γονιών δεν πρέπει να χάνεται εξαιτίας του ελέγχου.
+    const TONE_CHECK_ENABLED = !!process.env.ANTHROPIC_API_KEY;
 
     let toneAnalysis: ToneAnalysisResult | null = null;
     if (TONE_CHECK_ENABLED) {
       try {
         toneAnalysis = await analyzeTone(content);
       } catch (error) {
-        console.error('Tone analysis error:', error);
-        return NextResponse.json(
-          { error: 'Failed to analyze message tone' },
-          { status: 500 }
-        );
+        console.error('Tone analysis error (message sent without it):', error);
+        toneAnalysis = null;
       }
     }
 
