@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo';
 import { Phone } from '@/components/PhoneMockup';
 import { PhotoBackdrop } from '@/components/PhotoBackdrop';
 import { Reveal } from '@/components/Reveal';
+import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TesterSignup } from '@/components/TesterSignup';
 import { PHOTOS } from '@/lib/photos';
@@ -79,6 +80,7 @@ export default function LandingPage() {
     <main className="min-h-screen overflow-x-clip bg-paper text-ink">
       {/* Μέσα στην εφαρμογή αυτή η σελίδα δεν φαίνεται: καλύπτεται ώσπου να ανοίξει η αρχική. */}
       <BootScreen onlyInApp />
+      <SiteAnalytics />
       <SiteHeader />
 
       <section className="relative overflow-hidden bg-brand-950 text-white">
