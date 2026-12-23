@@ -14,6 +14,10 @@ export function TesterSignup({ id }: { id?: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (!consent) {
+      setError('Τσεκάρετε πρώτα το πλαίσιο συμφωνίας εδώ κάτω.');
+      return;
+    }
     setState('sending');
     try {
       const response = await fetch('/api/tester-signup', {
@@ -34,7 +38,7 @@ export function TesterSignup({ id }: { id?: string }) {
   }
 
   return (
-    <div id={id} className="scroll-mt-24 rounded-2xl bg-paper p-5 text-ink sm:p-6">
+    <div id={id} data-signup className="scroll-mt-24 rounded-2xl bg-paper p-5 text-ink shadow-xl sm:p-6">
       <h3 className="text-xl font-bold">Δοκιμάστε την δωρεάν πριν βγει σε όλους</h3>
 
       {state === 'done' ? (
@@ -44,8 +48,7 @@ export function TesterSignup({ id }: { id?: string }) {
       ) : (
         <form onSubmit={submit} className="mt-2">
           <p className="text-sm text-muted">
-            Γράψτε το email του λογαριασμού Google που έχετε στο κινητό σας και θα σας στείλουμε πρόσκληση για να την εγκαταστήσετε νωρίτερα
-            από τους άλλους.
+            Γράψτε το email του Google λογαριασμού σας και θα σας στείλουμε πρόσκληση για να την εγκαταστήσετε από το Google Play.
           </p>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -65,8 +68,8 @@ export function TesterSignup({ id }: { id?: string }) {
             />
             <button
               type="submit"
-              disabled={state === 'sending' || !consent}
-              className="min-h-12 rounded-xl bg-ink px-5 text-base font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+              disabled={state === 'sending'}
+              className="min-h-12 rounded-xl bg-ink px-5 text-base font-semibold whitespace-nowrap text-white transition-colors hover:bg-brand-700 disabled:cursor-wait disabled:opacity-70"
             >
               {state === 'sending' ? 'Αποστολή…' : 'Θέλω να δοκιμάσω'}
             </button>

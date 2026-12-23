@@ -7,6 +7,7 @@ import { PhotoBackdrop } from '@/components/PhotoBackdrop';
 import { Reveal } from '@/components/Reveal';
 import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { SiteHeader } from '@/components/SiteHeader';
+import { StickySignupBar } from '@/components/StickySignupBar';
 import { TesterSignup } from '@/components/TesterSignup';
 import { PHOTOS } from '@/lib/photos';
 
@@ -82,6 +83,7 @@ export default function LandingPage() {
       <BootScreen onlyInApp />
       <SiteAnalytics />
       <SiteHeader />
+      <StickySignupBar />
 
       <section className="relative overflow-hidden bg-brand-950 text-white">
         {/* Στο κινητό η φωτογραφία πιάνει μόνο το πάνω μέρος, πίσω από τον τίτλο, και σβήνει πριν από το κινητό. */}
@@ -90,16 +92,15 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-brand-950/65 via-brand-950/70 to-brand-950 lg:bg-gradient-to-r lg:from-brand-950 lg:via-brand-950/80 lg:to-brand-900/30" />
         </div>
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pt-28 pb-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-32 lg:pb-24">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-24 pb-14 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-32 lg:pb-24">
           <div>
-            <h1 className="text-[40px] leading-[1.1] font-bold text-balance sm:text-6xl">
+            <h1 className="text-[34px] leading-[1.1] font-bold text-balance sm:text-6xl">
               Αρμονική Συνεπιμέλεια για <span className="text-sage-300">Καλύτερη Οικογένεια</span>
             </h1>
-            <p className="mt-6 max-w-lg text-lg text-brand-100">
-              Το πρόγραμμα, τα έξοδα και οι συζητήσεις για το παιδί, σε ένα κοινό μέρος για τους δύο γονείς. Με ημερολόγιο φύλαξης,
-              δραστηριότητες, ανταλλαγές ημερών και πρόταση πιο ήρεμης διατύπωσης στα μηνύματα.
+            <p className="mt-4 max-w-lg text-base text-brand-100 sm:mt-6 sm:text-lg">
+              Το πρόγραμμα, τα έξοδα και οι συζητήσεις για το παιδί, σε ένα κοινό μέρος για τους δύο γονείς.
             </p>
-            <div className="mt-8 max-w-lg">
+            <div className="mt-6 max-w-lg sm:mt-8">
               <TesterSignup id="dokimi" />
             </div>
           </div>
