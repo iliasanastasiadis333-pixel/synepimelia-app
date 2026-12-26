@@ -6,7 +6,6 @@ import { useState } from 'react';
 // Η φόρμα της αρχικής για όσους θέλουν να δοκιμάσουν την εφαρμογή πριν ανοίξει σε όλους.
 export function TesterSignup({ id }: { id?: string }) {
   const [email, setEmail] = useState('');
-  const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(''); // κρυφό πεδίο για τα αυτόματα προγράμματα
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState('');
@@ -14,16 +13,13 @@ export function TesterSignup({ id }: { id?: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!consent) {
-      setError('Τσεκάρετε πρώτα το πλαίσιο συμφωνίας εδώ κάτω.');
-      return;
-    }
     setState('sending');
     try {
       const response = await fetch('/api/tester-signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, consent, website }),
+        // Η συγκατάθεση δίνεται με το πάτημα του κουμπιού: το λέει η γραμμή κάτω από τη φόρμα.
+        body: JSON.stringify({ email, consent: true, website }),
       });
       if (response.ok) {
         setState('done');
@@ -43,12 +39,12 @@ export function TesterSignup({ id }: { id?: string }) {
 
       {state === 'done' ? (
         <p role="status" className="mt-3 rounded-xl bg-ok-bg px-4 py-3 text-base font-medium text-ok">
-          Ευχαριστούμε! Θα σας στείλουμε πρόσκληση στο email σας σύντομα.
+          Ευχαριστούμε! Μέσα σε 24 ώρες θα πάρετε email με το link εγκατάστασης.
         </p>
       ) : (
         <form onSubmit={submit} className="mt-2">
           <p className="text-sm text-muted">
-            Γράψτε το email του Google λογαριασμού σας και θα σας στείλουμε πρόσκληση για να την εγκαταστήσετε από το Google Play.
+            Γράψτε το Google email του κινητού σας. Μέσα σε 24 ώρες παίρνετε email με το link για το Google Play. Χωρίς κάρτα.
           </p>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -80,15 +76,12 @@ export function TesterSignup({ id }: { id?: string }) {
             <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" />
           </div>
 
-          <label className="mt-3 flex items-start gap-3 text-sm text-muted">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 flex-none accent-brand-800" />
-            <span>
-              Συμφωνώ να χρησιμοποιηθεί το email μου μόνο για την πρόσκληση στη δοκιμή.{' '}
-              <Link href="/privacy" className="font-semibold text-ink underline underline-offset-4">
-                Πολιτική Απορρήτου
-              </Link>
-            </span>
-          </label>
+          <p className="mt-3 text-sm text-muted">
+            Πατώντας το κουμπί συμφωνείτε να χρησιμοποιήσουμε το email σας μόνο για την πρόσκληση.{' '}
+            <Link href="/privacy" className="font-semibold text-ink underline underline-offset-4">
+              Πολιτική Απορρήτου
+            </Link>
+          </p>
 
           {error && (
             <p role="alert" className="mt-3 text-sm font-medium text-danger">
@@ -103,6 +96,13 @@ export function TesterSignup({ id }: { id?: string }) {
         <span className="rounded-full bg-sage-100 px-3 py-1 text-sage-900">Για κινητά Android</span>
         <span className="rounded-full bg-sand px-3 py-1 text-muted">iPhone: σύντομα</span>
       </div>
+
+      <p className="mt-3 text-sm text-muted">
+        Φτιάχνεται στην Ελλάδα. Γράψτε μας στο{' '}
+        <a href="mailto:support@synepimelia.com" className="font-semibold text-ink underline underline-offset-4">
+          support@synepimelia.com
+        </a>
+      </p>
     </div>
   );
 }

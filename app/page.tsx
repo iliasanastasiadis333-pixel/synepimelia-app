@@ -95,7 +95,7 @@ export default function LandingPage() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-24 pb-14 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pt-32 lg:pb-24">
           <div>
             <h1 className="text-[34px] leading-[1.1] font-bold text-balance sm:text-6xl">
-              Αρμονική Συνεπιμέλεια για <span className="text-sage-300">Καλύτερη Οικογένεια</span>
+              Συνεννοηθείτε για το παιδί <span className="text-sage-300">χωρίς καβγάδες</span>
             </h1>
             <p className="mt-4 max-w-lg text-base text-brand-100 sm:mt-6 sm:text-lg">
               Το πρόγραμμα, τα έξοδα και οι συζητήσεις για το παιδί, σε ένα κοινό μέρος για τους δύο γονείς.
